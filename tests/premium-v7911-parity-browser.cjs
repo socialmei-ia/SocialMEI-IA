@@ -229,6 +229,16 @@ async function run() {
             livePage.goto(official + "/frontend/" + entry + ".html", { waitUntil: "domcontentloaded" }),
             eqPage.goto(official + "/frontend/" + entry + ".html", { waitUntil: "domcontentloaded" }),
           ]);
+          if (entry === "relatorios-leitura") {
+            await Promise.all([
+              refPage.waitForURL("**/entrada.html#/entrar"),
+              livePage.waitForURL("**/socialmei-app.html#/relatorios"),
+              eqPage.waitForURL("**/socialmei-app.html#/relatorios"),
+            ]);
+          } else if (entry === "socialmei-dashboard") {
+            await Promise.all([refPage, livePage, eqPage].map((page) =>
+              page.waitForURL((url) => url.pathname === "/frontend/socialmei-app.html")));
+          }
           for (const theme of ["light", "dark"]) {
             for (const page of [refPage, livePage, eqPage]) {
               await page.evaluate((theme) => {
