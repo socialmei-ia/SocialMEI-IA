@@ -35,6 +35,11 @@ ZIP_ADAPTERS = {
     "telas/divulgacao.html",
     "telas/oportunidades.html",
 }
+CANDIDATE_ZIP_ADAPTERS = {
+    "scripts/v22-instagram.js",
+    "scripts/v22-whatsapp-bot.js",
+    "scripts/v76-relatorio-professor.js",
+}
 CANDIDATE_FILES = (
     "ativar.html",
     "scripts/identity-entry.js",
@@ -47,6 +52,10 @@ CANDIDATE_FILES = (
 
 def baseline():
     return json.loads((RELEASE / "source-manifest.json").read_text(encoding="utf-8"))
+
+
+def adapters_for(profile):
+    return ZIP_ADAPTERS | CANDIDATE_ZIP_ADAPTERS if profile == "candidate" else ZIP_ADAPTERS
 
 
 def source_bytes(path, content):
@@ -71,7 +80,7 @@ def release_files(profile):
             raise ValueError(f"Invalid release path: {name}")
         override = RELEASE / "schema046" / relative
         source = override if profile == "schema046" and override.is_file() else ROOT / "frontend" / relative
-        if name in original and name not in ZIP_ADAPTERS:
+        if name in original and name not in adapters_for(profile):
             if source_digest(relative, source.read_bytes()) != original[name]:
                 raise ValueError(f"Unexpected ZIP source drift: {name}")
         yield relative, source
@@ -100,7 +109,7 @@ def main():
             name = relative.as_posix()
             target = args.output / "frontend" / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            if archive and name in original and name not in ZIP_ADAPTERS:
+            if archive and name in original and name not in adapters_for(args.profile):
                 content = archive.read(ARCHIVE_FRONTEND + name)
                 if source_digest(relative, content) != original[name]:
                     raise ValueError(f"Source ZIP manifest mismatch: {name}")
