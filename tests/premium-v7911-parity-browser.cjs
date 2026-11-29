@@ -135,6 +135,7 @@ async function run() {
   const browser = await chromium.launch({ channel: "chrome" });
   const results = [];
   const failures = [];
+  let workspaceSwitch = false;
   const officialRoutes = (frontend) => (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -240,8 +241,25 @@ async function run() {
         await reference.close();
         await equivalent.close();
         await live.close();
-        fs.writeFileSync(report, JSON.stringify({ results, failures }));
+        fs.writeFileSync(report, JSON.stringify({ results, failures, workspaceSwitch }));
       }
+    }
+    if (verify) {
+      const startWorkspace = Number(scope.split(":")[1]);
+      assert.ok([60, 61].includes(startWorkspace));
+      const otherWorkspace = startWorkspace === 60 ? 61 : 60;
+      await sessionPage.goto(official + "/frontend/socialmei-app.html#/inicio", { waitUntil: "domcontentloaded" });
+      await sessionPage.waitForFunction(() => Boolean(window.SocialMEIAuth?.current));
+      await sessionPage.evaluate((id) => window.SocialMEIAuth.switchWorkspace(id), otherWorkspace);
+      await sessionPage.waitForFunction((id) => window.SocialMEIAuth?.current?.negocio.id === id &&
+        Boolean(window.SocialMEIV22?.remote), otherWorkspace);
+      await sessionPage.evaluate(async () => { await window.SocialMEIV22.ready; });
+      for (const route of ["caixa", "agenda", "negocio"]) {
+        await go(sessionPage, route, "light");
+        await exercise(sessionPage, route);
+      }
+      workspaceSwitch = true;
+      fs.writeFileSync(report, JSON.stringify({ results, failures, workspaceSwitch }));
     }
   } finally {
     try {

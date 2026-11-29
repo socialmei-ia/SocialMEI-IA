@@ -18,6 +18,8 @@ A regressão do ZIP e o teste autenticado podem ser executados separadamente. O 
 
 O ensaio `tests/premium-v7911-parity-browser.cjs` abre o ZIP local, o ZIP com sessão de leitura equivalente e o frontend integrado. Compara a estrutura e os estilos computados das rotas autenticadas e dos painéis incorporados em 390 e 1440 px, nos dois temas. O relatório privado guarda medidas e classes, sem conteúdo comercial. A execução direta cobre também as páginas HTML de entrada, administração, transferência e relatórios restritos. As permissões do professor são verificadas com uma sessão controlada.
 
+As 96 comparações por pixels com dados sintéticos deram 89 imagens idênticas. Nos demais casos, até 0,241% dos pixels ultrapassaram o limiar de 20 níveis em um canal de cor. O relatório autenticado complementa a comparação visual com isolamento por negócio e ações da Caixa e da Agenda. `SOCIALMEI_PARITY_DIRECT=include` inclui as páginas diretas na mesma sessão.
+
 - A Agenda conectada voltou a usar os cartões e filtros interativos do ZIP, incluindo Hoje. As gravações continuam pelo contrato real da Agenda.
 - A Caixa voltou aos cinco filtros do ZIP e aos grupos por estado. As conversas reais mantêm leitura, fixação e adiamento no servidor. Ações extras ficam no menu Organizar conversas, com recuperação, arquivo e seleção em lote.
 - Início e Lia mostram a mesma classificação de conversas aguardando resposta. Oportunidades e Divulgação retomam os estilos dos painéis do ZIP. Os adaptadores de autenticação, CRM e publicação continuam no perfil correspondente.
