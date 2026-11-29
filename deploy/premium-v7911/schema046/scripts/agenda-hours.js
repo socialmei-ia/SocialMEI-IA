@@ -295,7 +295,9 @@
     head.append(t, flag);
     const inner = node("div", "sm-ah-body"); inner.dataset.ahBody = "true";
     root.append(head, inner);
-    const anchor = view.querySelector("[data-appointments]"); anchor ? anchor.before(root) : (view.querySelector(".sm-agenda") || view).append(root);
+    const anchor = view.querySelector("[data-agenda-hours-slot]") || view.querySelector(".sm-agenda");
+    if (!anchor) return;
+    anchor.append(root);
     paint();
   }
   /* Evita perder edições sem querer ao fechar ou recarregar a página. */

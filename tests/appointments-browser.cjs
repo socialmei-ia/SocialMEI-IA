@@ -166,8 +166,18 @@ module.exports = async (browser, origin) => {
     });
     try {
       await page.goto(origin + "/frontend/socialmei-app.html#/agenda");
+      const openAppointments = () =>
+        page.locator("summary").getByText("Agendamentos de serviços", { exact: true }).click();
+      const cadastros = page.locator("[data-appointments] details").filter({
+        has: page.locator("summary", { hasText: /^Cadastros$/ }),
+      });
+      const selectCadastro = async (name) => {
+        if (!(await cadastros.evaluate((element) => element.open))) await cadastros.locator("summary").click();
+        await cadastros.getByRole("button", { name, exact: true }).click();
+      };
+      await openAppointments();
       await page.getByText("Nenhum agendamento neste período.", { exact: true }).waitFor();
-      await page.getByRole("button", { name: "Configurar horários dos canais" }).click();
+      await selectCadastro("Configurar horários dos canais");
       await page.locator("#f_channel_booking_enabled").selectOption("true");
       await page.locator("#f_channel_booking_day_0").fill("09:00-12:00;13:00-18:00");
       await page.locator("#f_channel_booking_horizon").fill("21");
@@ -178,7 +188,7 @@ module.exports = async (browser, origin) => {
       await page.locator("dialog[open]").waitFor({ state: "hidden" });
       assert.equal(policyWrites, 1);
       assert.equal(policy.policy.horizon_days, 21);
-      await page.getByRole("button", { name: "Configurar horários dos canais" }).click();
+      await selectCadastro("Configurar horários dos canais");
       assert.equal(
         await page.locator("#f_channel_booking_day_0").inputValue(),
         "09:00-12:00;13:00-18:00",
@@ -187,7 +197,7 @@ module.exports = async (browser, origin) => {
       // exercising the unrelated create-appointment journey.
       await page.locator("dialog[open]").evaluate((dialog) => dialog.close());
       await page.locator("dialog[open]").waitFor({ state: "hidden" });
-      await page.getByRole("button", { name: "Cadastrar serviço", exact: true }).click();
+      await selectCadastro("Cadastrar serviço");
       await page.locator("#f_booking_service").fill("Consulta");
       await page.locator("#f_booking_duration").fill("45");
       await page
@@ -195,16 +205,14 @@ module.exports = async (browser, origin) => {
         .getByRole("button", { name: "Salvar", exact: true })
         .click();
       await page.locator("dialog[open]").waitFor({ state: "hidden" });
-      await page
-        .getByRole("button", { name: "Cadastrar profissional/recurso", exact: true })
-        .click();
+      await selectCadastro("Cadastrar profissional/recurso");
       await page.locator("#f_booking_resource").fill("Profissional fictício");
       await page
         .locator("dialog[open]")
         .getByRole("button", { name: "Salvar", exact: true })
         .click();
       await page.locator("dialog[open]").waitFor({ state: "hidden" });
-      await page.getByRole("button", { name: "Agendamento pelo site", exact: true }).click();
+      await selectCadastro("Agendamento pelo site");
       const publication = page.locator("dialog[open]");
       await publication.getByLabel("Permitir agendamento público").check();
       await publication.getByLabel("Cadastrar novos clientes após verificar o e-mail").check();
@@ -216,14 +224,17 @@ module.exports = async (browser, origin) => {
       await page.getByRole("button", { name: "Novo agendamento", exact: true }).click();
       await page.locator("#f_booking_start").fill("2026-11-10T14:00");
       await page.getByRole("button", { name: "Confirmar agendamento", exact: true }).click();
-      await page.locator("dialog[open] [role=status]").filter({ hasText: /./ }).waitFor();
+      await page.locator("dialog[open] [role=status]:not(.ag-avail)").filter({ hasText: /./ }).waitFor();
+      assert.equal(posts.length, 1);
       await page.keyboard.press("Escape");
+      await page.locator("dialog[open]").waitFor({ state: "hidden" });
       await page.getByRole("button", { name: "Novo agendamento", exact: true }).click();
       await page.getByRole("button", { name: "Conferir pedido original", exact: true }).click();
       await page.locator("dialog[open]").waitFor({ state: "hidden" });
       assert.equal(rows.length, 1);
       assert.equal(posts.length, 2);
       await page.reload();
+      await openAppointments();
       await page.locator("[data-appointments] article").waitFor();
       await page.getByRole("button", { name: "Reagendar", exact: true }).click();
       await page.locator("#f_booking_start").fill("2026-11-10T15:00");
@@ -239,9 +250,7 @@ module.exports = async (browser, origin) => {
       await page.getByRole("button", { name: "Histórico", exact: true }).click();
       await page.getByText(/revisão 3: Cancelado/).waitFor();
       await page.getByRole("button", { name: "Fechar", exact: true }).click();
-      await page
-        .getByRole("button", { name: "Configurar profissional/recurso", exact: true })
-        .click();
+      await selectCadastro("Configurar profissional/recurso");
       await page.locator("#f_booking_name").fill("Recurso atualizado");
       await page.locator("#f_booking_active").uncheck();
       await page
@@ -252,9 +261,7 @@ module.exports = async (browser, origin) => {
       assert.equal(resources[0].ativo, false);
       assert.equal(resources[0].nome, "Recurso atualizado");
       const resourcesBefore = resources.length;
-      await page
-        .getByRole("button", { name: "Cadastrar profissional/recurso", exact: true })
-        .click();
+      await selectCadastro("Cadastrar profissional/recurso");
       await page.locator("#f_booking_resource").fill("Formulário antigo");
       await page.evaluate(() => {
         const host = window.SocialMEIV22,

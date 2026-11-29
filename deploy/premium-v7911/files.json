@@ -1,5 +1,6 @@
 [
   "admin.html",
+  "agendar.html",
   "assets/INTER-LICENSE.txt",
   "assets/apple-touch-icon.png",
   "assets/brand-icon.png",
@@ -35,6 +36,7 @@
   "scripts/lia-knowledge.js",
   "scripts/lia.js",
   "scripts/premium-v5.js",
+  "scripts/public-booking.js",
   "scripts/pv-auto-v65.js",
   "scripts/report-viewer-details.js",
   "scripts/sections-anim.js",
@@ -103,6 +105,7 @@
   "styles/lia.css",
   "styles/premium-v5-app.css",
   "styles/premium-v5.css",
+  "styles/public-booking.css",
   "styles/refino-v62-app.css",
   "styles/sections-v3.css",
   "styles/socialmei.css",

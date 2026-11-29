@@ -457,6 +457,128 @@
       }
     });
   }
+  const bookingDays = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+  function parseBookingHours(value, weekday) {
+    const windows = [];
+    for (const entry of value
+      .split(";")
+      .map((part) => part.trim())
+      .filter(Boolean)) {
+      const match = /^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/.exec(entry);
+      if (
+        !match ||
+        match[1] >= match[2] ||
+        ![match[1], match[2]].every((clock) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clock))
+      )
+        throw Error(bookingDays[weekday] + ": use 09:00-12:00;13:00-18:00.");
+      windows.push({ weekday, opens: match[1], closes: match[2] });
+    }
+    return windows;
+  }
+  function configureChannelBooking(s) {
+    prepare(s, async () => {
+      if (!["owner", "admin"].includes(host.identity?.papel))
+        throw Error("Somente a administração pode definir horários dos canais.");
+      const existing = await host.request("/agenda/channel-booking");
+      if (!live(s)) return;
+      if (
+        !Number.isSafeInteger(existing.revision) ||
+        !existing.policy ||
+        !Array.isArray(existing.policy.hours)
+      )
+        throw Error("Configuração de horários inválida. Nenhuma alteração foi feita.");
+      const fields = [
+        {
+          id: "channel_booking_enabled",
+          label: "Agendamento pelo WhatsApp e Instagram",
+          type: "select",
+          options: [],
+        },
+        { id: "channel_booking_timezone", label: "Fuso horário", req: 1 },
+        { id: "channel_booking_step", label: "Intervalo dos horários (minutos)", req: 1 },
+        { id: "channel_booking_lead", label: "Antecedência mínima (minutos)", req: 1 },
+        { id: "channel_booking_horizon", label: "Dias disponíveis para marcar", req: 1 },
+        ...bookingDays.map((day, i) => ({
+          id: "channel_booking_day_" + i,
+          label: day + " (ex.: 09:00-12:00;13:00-18:00)",
+        })),
+      ];
+      const input = form(
+        s,
+        "Horários para agendamento por WhatsApp e Instagram",
+        fields,
+        async (get) => {
+          const hours = bookingDays.flatMap((_, weekday) =>
+            parseBookingHours(get("channel_booking_day_" + weekday).value, weekday),
+          );
+          const policy = {
+            ...existing.policy,
+            enabled: get("channel_booking_enabled").value === "true",
+            timezone: get("channel_booking_timezone").value.trim(),
+            step_minutes: Number(get("channel_booking_step").value),
+            lead_minutes: Number(get("channel_booking_lead").value),
+            horizon_days: Number(get("channel_booking_horizon").value),
+            hours,
+          };
+          if (
+            !policy.timezone ||
+            ![policy.step_minutes, policy.lead_minutes, policy.horizon_days].every(Number.isInteger)
+          )
+            throw Error("Confira o fuso horário e os intervalos.");
+          if (policy.enabled && !hours.length)
+            throw Error("Defina pelo menos um dia de atendimento antes de ativar.");
+          await host.request("/agenda/channel-booking", "PUT", {
+            expected_revision: existing.revision,
+            policy,
+          });
+        },
+        "Salvar horários",
+      );
+      if (!input) return;
+      const active = input("channel_booking_enabled");
+      active.replaceChildren();
+      for (const [value, title] of [
+        ["false", "Desativado"],
+        ["true", "Ativado"],
+      ]) {
+        const option = node("option", title);
+        option.value = value;
+        active.append(option);
+      }
+      active.value = String(existing.policy.enabled);
+      for (const [field, value] of [
+        ["timezone", existing.policy.timezone],
+        ["step", existing.policy.step_minutes],
+        ["lead", existing.policy.lead_minutes],
+        ["horizon", existing.policy.horizon_days],
+      ])
+        input("channel_booking_" + field).value = String(value);
+      for (const [field, min, max] of [
+        ["step", 5, 120],
+        ["lead", 0, 10080],
+        ["horizon", 1, 60],
+      ]) {
+        const element = input("channel_booking_" + field);
+        element.type = "number";
+        element.min = String(min);
+        element.max = String(max);
+        element.step = "1";
+      }
+      for (let day = 0; day < bookingDays.length; day++)
+        input("channel_booking_day_" + day).value = existing.policy.hours
+          .filter((item) => item.weekday === day)
+          .map((item) => item.opens + "-" + item.closes)
+          .join(";");
+      const details = node(
+        "p",
+        "Estes horários valem para os dois canais, em cada negócio separadamente. " +
+          "Os clientes só confirmam reservas depois de escolher serviço, profissional e horário. " +
+          "A agenda interna permanece disponível mesmo com o menu dos canais desativado.",
+      );
+      details.className = "mut";
+      dlg().querySelector("form")?.prepend(details);
+    });
+  }
   function duration(s) {
     prepare(s, async () => {
       const products = await host.request("/produtos");
@@ -656,8 +778,114 @@
       }
     }
   }
+  function publishBooking(s) {
+    prepare(s, async () => {
+      if (!["owner", "admin"].includes(host.identity?.papel))
+        throw Error("Somente responsáveis podem publicar a agenda.");
+      const [existing, products, resources] = await Promise.all([
+        host.request("/agenda/public-booking"),
+        host.request("/produtos"),
+        host.request("/agenda/resources"),
+      ]);
+      if (!live(s)) return;
+      if (
+        !existing.policy ||
+        !Number.isSafeInteger(existing.revision) ||
+        !Array.isArray(products) ||
+        !Array.isArray(resources.items)
+      )
+        throw Error("Não foi possível conferir a publicação. Recarregue antes de salvar.");
+      const serviceRows = products.filter(
+          (p) => p.tipo === "Serviço" && p.status === "Ativo" && p.duracao_minutos,
+        ),
+        resourceRows = resources.items.filter((r) => r.ativo);
+      const selectedServices = new Set(
+          serviceRows
+            .filter((row) => existing.policy.service_ids.includes(row.id))
+            .map((row) => row.id),
+        ),
+        selectedResources = new Set(
+          resourceRows
+            .filter((row) => existing.policy.resource_ids.includes(row.id))
+            .map((row) => row.id),
+        );
+      const get = form(
+        s,
+        "Agendamento pelo site",
+        [],
+        async () => {
+          await host.request("/agenda/public-booking", "PUT", {
+            expected_revision: existing.revision,
+            policy: {
+              enabled: enable.checked,
+              service_ids: [...selectedServices],
+              resource_ids: [...selectedResources],
+              allow_new_customers: allowNew.checked,
+              allow_verified_email_match: allowMatch.checked,
+            },
+          });
+        },
+        "Salvar publicação",
+      );
+      if (!get) return;
+      const f = dlg().querySelector("form"),
+        content = node("div");
+      const check = (label, checked, change) => {
+        const wrap = node("label"),
+          box = node("input");
+        box.type = "checkbox";
+        box.checked = checked;
+        box.addEventListener("change", () => change?.(box.checked));
+        wrap.style.cssText = "display:flex;gap:10px;align-items:center;min-height:44px";
+        wrap.append(box, node("span", label));
+        content.append(wrap);
+        return box;
+      };
+      const enable = check("Permitir agendamento público", existing.policy.enabled),
+        allowNew = check(
+          "Cadastrar novos clientes após verificar o e-mail",
+          existing.policy.allow_new_customers,
+        ),
+        allowMatch = check(
+          "Associar cadastro único pelo e-mail verificado",
+          existing.policy.allow_verified_email_match,
+        );
+      content.append(
+        node(
+          "p",
+          "O visitante precisa confirmar seu e-mail. Cadastros ambíguos serão encaminhados à equipe. Os horários usam a configuração dos canais.",
+        ),
+      );
+      for (const [title, rows, selected] of [
+        ["Serviços publicados", serviceRows, selectedServices],
+        ["Profissionais e recursos publicados", resourceRows, selectedResources],
+      ]) {
+        content.append(node("h3", title));
+        if (!rows.length) content.append(node("p", "Cadastre uma opção ativa antes de publicar."));
+        for (const row of rows)
+          check(row.nome, selected.has(row.id), (active) =>
+            active ? selected.add(row.id) : selected.delete(row.id),
+          );
+      }
+      if (/^[a-z0-9-]+$/.test(existing.slug)) {
+        const link = node("a", "Abrir página de agendamento");
+        link.href = "/frontend/agendar.html?negocio=" + encodeURIComponent(existing.slug);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        content.append(link);
+      }
+      if (!existing.server_enabled)
+        content.append(
+          node(
+            "p",
+            "A ativação no servidor ainda está pendente. Salvar esta configuração não envia e-mails nem ativa o recurso sozinho.",
+          ),
+        );
+      f.prepend(content);
+    });
+  }
   function paint() {
-    const parent = document.querySelector(".sm-agenda");
+    const parent = document.querySelector("[data-agenda-appointments-slot]") || document.querySelector(".sm-agenda");
     if (!parent || location.hash !== "#/agenda") return;
     const s = current(),
       section = node("section");
@@ -680,6 +908,7 @@
     tools.className = "ag-tools";
     const novo = button("Novo agendamento", () => book(s), disabled || s.phase !== "ready");
     novo.className = "btn ag-add";
+    novo.setAttribute("aria-label", "Novo agendamento");
     const more = node("details");
     more.className = "ag-more";
     const sum = node("summary", "Cadastros");
@@ -692,6 +921,12 @@
       button("Configurar profissional/recurso", () => manageResources(s), disabled),
       button("Atualizar agendamentos", () => load(s), s.busy),
     );
+    if (["owner", "admin"].includes(host.identity?.papel)) {
+      menu.append(
+        button("Configurar horários dos canais", () => configureChannelBooking(s), disabled),
+        button("Agendamento pelo site", () => publishBooking(s), disabled),
+      );
+    }
     more.append(sum, menu);
     tools.append(novo, more);
     ch.append(h2, cnt, tools);
@@ -885,8 +1120,11 @@
       section.append(
         node("p", "Lista limitada. Reduza o período para consultar os demais registros."),
       );
-    parent.querySelector("[data-appointments]")?.remove();
-    parent.append(section);
+    if (parent.hasAttribute("data-agenda-appointments-slot")) parent.replaceChildren(section);
+    else {
+      parent.querySelector("[data-appointments]")?.remove();
+      parent.append(section);
+    }
     document.dispatchEvent(new Event("socialmei-appointments-changed"));
   }
   /* v7.3: leitura para a visão semanal (cópia; nada é gravado fora do servidor) */
@@ -906,6 +1144,8 @@
   function focusCard(id) {
     const card = [...document.querySelectorAll(".ag-apc")].find((n) => n.dataset.id === id);
     if (!card) return false;
+    const panel = card.closest("details");
+    if (panel) panel.open = true;
     card.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     card.focus({ preventScroll: true });
     card.classList.add("is-hit");
