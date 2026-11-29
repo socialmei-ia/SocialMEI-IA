@@ -9,7 +9,7 @@ const zip = process.env.SOCIALMEI_ZIP_FRONTEND;
 const staged = process.env.SOCIALMEI_PREMIUM_STAGE;
 const report = process.env.SOCIALMEI_PARITY_REPORT;
 const verify = process.env.SOCIALMEI_PARITY_VERIFY === "1";
-const direct = process.env.SOCIALMEI_PARITY_DIRECT === "1";
+const direct = process.env.SOCIALMEI_PARITY_DIRECT;
 const selectedRoutes = process.env.SOCIALMEI_PARITY_ROUTES?.split(",");
 const routes = [
   "inicio", "caixa", "agenda", "oport", "divul", "negocio",
@@ -135,7 +135,29 @@ async function run() {
   const browser = await chromium.launch({ channel: "chrome" });
   const results = [];
   const failures = [];
+  const officialRoutes = (frontend) => (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== official) return route.abort();
+    if (url.pathname.startsWith("/api/")) {
+      if (["GET", "HEAD"].includes(request.method()) || mutatingAuth.has(url.pathname)) return route.continue();
+      return route.fulfill({ status: 403 });
+    }
+    return frontend && url.pathname !== "/frontend/config.js"
+      ? fulfillFrontend(route, frontend, url.pathname) : route.continue();
+  };
+  const session = await browser.newContext();
+  await session.route("**/*", officialRoutes(staged));
+  const sessionPage = await session.newPage();
+  let signedIn = false;
   try {
+    await login(sessionPage, account);
+    signedIn = true;
+    const cookies = await session.cookies(official);
+    const scope = await sessionPage.evaluate(() => {
+      const identity = window.SocialMEIAuth.current;
+      return `${identity.usuario.id}:${identity.negocio.id}`;
+    });
     for (const width of [1440, 390]) {
       const view = { viewport: { width, height: 900 }, reducedMotion: "reduce" };
       const reference = await browser.newContext(view);
@@ -145,17 +167,6 @@ async function run() {
         const url = new URL(route.request().url());
         return url.origin === zipOrigin ? fulfillFrontend(route, zip, url.pathname) : route.abort();
       });
-      const officialRoutes = (frontend) => (route) => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (url.origin !== official) return route.abort();
-        if (url.pathname.startsWith("/api/")) {
-          if (["GET", "HEAD"].includes(request.method()) || mutatingAuth.has(url.pathname)) return route.continue();
-          return route.fulfill({ status: 403 });
-        }
-        return frontend && url.pathname !== "/frontend/config.js"
-          ? fulfillFrontend(route, frontend, url.pathname) : route.continue();
-      };
       await live.route("**/*", officialRoutes(staged));
       await equivalent.route("**/*", officialRoutes(zip));
       const refPage = await reference.newPage(), livePage = await live.newPage();
@@ -168,15 +179,13 @@ async function run() {
         });
       }
       try {
-        await login(livePage, account);
-        await equivalent.addCookies(await live.cookies(official));
-        const scope = await livePage.evaluate(() => {
-          const identity = window.SocialMEIAuth.current;
-          return `${identity.usuario.id}:${identity.negocio.id}`;
-        });
-        await equivalent.addInitScript((scope) => {
-          localStorage.setItem("socialmei-auth-browser-scope", scope);
-        }, scope);
+        for (const context of [live, equivalent]) {
+          await context.addCookies(cookies);
+          await context.addInitScript((scope) => {
+            if (!localStorage.getItem("socialmei-auth-browser-scope"))
+              localStorage.setItem("socialmei-auth-browser-scope", scope);
+          }, scope);
+        }
         await Promise.all([
           refPage.goto(zipOrigin + "/frontend/socialmei-app.html#/inicio", { waitUntil: "domcontentloaded" }),
           livePage.goto(official + "/frontend/socialmei-app.html#/inicio", { waitUntil: "domcontentloaded" }),
@@ -190,7 +199,7 @@ async function run() {
         assert.equal(await eqPage.evaluate(() => window.SocialMEIV22?.remote), true);
         assert.equal(await eqPage.evaluate(() => window.SocialMEIAuth.current.negocio.id),
           await livePage.evaluate(() => window.SocialMEIAuth.current.negocio.id));
-        for (const theme of ["light", "dark"]) for (const route of direct ? [] : selectedRoutes || routes) {
+        for (const theme of ["light", "dark"]) for (const route of direct === "1" ? [] : selectedRoutes || routes) {
           await Promise.all([["ZIP", refPage], ["Integrado", livePage], ["ZIP autenticado", eqPage]]
             .map(([label, page]) => go(page, route, theme).catch((error) => {
               throw Error(label + ": " + error.message);
@@ -227,7 +236,6 @@ async function run() {
             results.push({ width, theme, route: entry + ".html", baseline, integrated, equivalentData });
           }
         }
-        await livePage.evaluate(() => window.SocialMEIAuth.logout());
       } finally {
         await reference.close();
         await equivalent.close();
@@ -236,7 +244,14 @@ async function run() {
       }
     }
   } finally {
-    await browser.close();
+    try {
+      if (signedIn) {
+        await sessionPage.waitForFunction(() => Boolean(window.SocialMEIAuth?.current?.csrf_token));
+        await sessionPage.evaluate(() => window.SocialMEIAuth.logout());
+      }
+    } finally {
+      await browser.close();
+    }
   }
   if (verify) assert.deepEqual(failures.filter(([source]) => source === "integrado"), []);
   console.log(`${results.length} rendered route pairs`);
