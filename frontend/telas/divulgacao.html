@@ -824,7 +824,7 @@ svg.go{width:18px;height:18px}
 .hero{align-items:flex-end;gap:20px 32px;margin-bottom:clamp(22px,3vw,34px)}
 .hero .hl{min-width:0}
 .hero .hl::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:var(--y);margin-bottom:16px}
-h2{font-size:clamp(28px,3.2vw,40px);line-height:1.08;letter-spacing:-.03em;font-weight:800}
+h2{font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:700}
 h2 .w:nth-of-type(n+3){color:var(--p)}
 .today{display:inline-flex;align-items:center;gap:12px;max-width:100%;margin-top:18px;padding:8px 14px 8px 9px;border:1px solid var(--ln);border-left:3px solid var(--y);border-radius:12px;background:var(--s1);box-shadow:var(--rf-card);color:var(--tx);text-align:left;animation:none;transition:transform .25s var(--ez),box-shadow .25s,border-color .2s}
 .today:hover{transform:translateY(-1px);border-color:var(--bl);border-left-color:var(--y);box-shadow:var(--rf-card-h)}
@@ -839,10 +839,10 @@ h2 .w:nth-of-type(n+3){color:var(--p)}
  .dock{position:relative;left:auto;bottom:auto;transform:none!important;animation:none;flex:none;gap:2px;padding:4px;border-radius:12px;border:1px solid var(--ln);background:var(--s1);box-shadow:var(--rf-card);backdrop-filter:none}
  .dock button{padding:10px 18px;border-radius:9px;font-size:14px}
  .dock button svg{font-size:18px}
- .dock button[aria-selected=true]{color:var(--on)}
+ .dock button[aria-selected=true]{color:var(--p)}
  .dock button[aria-selected=true] svg{transform:none}
  .dock button:not([aria-selected=true]):hover{color:var(--tx)}
- .dock .ind{top:4px;bottom:4px;border-radius:9px;background:var(--pb);box-shadow:0 6px 14px -6px color-mix(in srgb,var(--pb) 70%,transparent)}
+ .dock .ind{top:4px;bottom:4px;border-radius:9px;background:var(--pl);box-shadow:none}
  #toast{bottom:28px}
 }
 
@@ -853,7 +853,7 @@ h2 .w:nth-of-type(n+3){color:var(--p)}
 .fseg{margin:0 0 18px;padding:3px;border:1px solid var(--ln);border-radius:11px;background:var(--bg)}
 .fseg button{min-height:34px;padding:0 16px;border-radius:8px;font-size:13px;transition:background .2s,color .2s,box-shadow .2s}
 .fseg button[aria-checked=false]:hover{color:var(--tx)}
-.fseg button[aria-checked=true]{background:var(--pb);color:var(--on);box-shadow:0 4px 10px -5px color-mix(in srgb,var(--pb) 80%,transparent)}
+.fseg button[aria-checked=true]{background:var(--pl);color:var(--p);box-shadow:none}
 @media(min-width:901px){.phone{width:min(290px,100%,max(180px,calc((100vh - 285px)*.484)))}}
 .phone{box-shadow:0 36px 50px -28px color-mix(in srgb,var(--pb) 55%,#000),0 0 0 1px color-mix(in srgb,var(--tx) 16%,transparent)}
 .ph svg{box-sizing:content-box;width:30px;height:30px;padding:14px;margin-bottom:12px;border-radius:18px;border:1px solid #ffffff2e;background:#ffffff1c;color:#fff}

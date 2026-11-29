@@ -64,13 +64,6 @@
     if (query && inp.value !== query) { inp.value = query; if (typeof filt === 'function') filt(inp); }
     syncClear(inp);
     var label = inp.closest('label');
-    if (remote && host.hiddenConversations && label && !$('#v [data-v79-restore]')) {
-      var restore = E('button', 'btn o sm2', 'Conversas ocultas');
-      restore.type = 'button';
-      restore.dataset.v79Restore = '1';
-      restore.addEventListener('click', showHiddenConversations);
-      label.after(restore);
-    }
     paintInboxPreferences(label);
   }
   function canEditInbox() {
@@ -78,20 +71,17 @@
   }
 
   function paintInboxPreferences(label) {
-    if (!remote || !host.updateInboxPreferences || !label) return;
-    if (!$('#v [data-v79-inbox-archive]')) {
-      var archived = E('button', 'btn o sm2', 'Conversas arquivadas');
-      archived.type = 'button';
-      archived.dataset.v79InboxArchive = '1';
-      archived.onclick = () => showInboxSelection(true);
-      label.after(archived);
-      if (canEditInbox()) {
-        var select = E('button', 'btn o sm2', 'Selecionar conversas');
-        select.type = 'button';
-        select.onclick = () => showInboxSelection(false);
-        archived.after(select);
-      }
+    if (!remote || !label) return;
+    if ((host.hiddenConversations || host.updateInboxPreferences) && !$('#v [data-v79-organize]')) {
+      var organize = E('button', 'sel cx4-new', '⋯');
+      organize.type = 'button';
+      organize.dataset.v79Organize = '1';
+      organize.setAttribute('aria-label', 'Organizar conversas');
+      organize.setAttribute('aria-haspopup', 'dialog');
+      organize.onclick = showInboxOrganization;
+      label.after(organize);
     }
+    if (!host.updateInboxPreferences) return;
     var menu = $('#v .cx4-pop[data-for="cvmore"]');
     var row = host.conversation(curId());
     if (!menu || !row?.last_inbound_id || !canEditInbox() || $('[data-v79-mark-read]', menu)) return;
@@ -113,6 +103,37 @@
         }
       }
     };
+  }
+
+  function showInboxOrganization() {
+    var dialog = dlg();
+    if (dialog.open) return;
+    var identity = host.identity;
+    var form = E('form'), title = E('h2', '', 'Organizar conversas');
+    title.id = 'v79-inbox-organize-title';
+    form.method = 'dialog';
+    form.setAttribute('aria-labelledby', title.id);
+    form.append(title);
+    function action(label, run) {
+      var button = E('button', 'btn o', label);
+      button.type = 'button';
+      button.onclick = () => {
+        dialog.close();
+        if (identity === host.identity) run();
+      };
+      form.append(button);
+    }
+    if (host.hiddenConversations) action('Conversas ocultas', showHiddenConversations);
+    if (host.updateInboxPreferences) {
+      action('Conversas arquivadas', () => showInboxSelection(true));
+      action('Conversas adiadas', () => { S.cf = 'Adiadas'; render(); });
+      if (canEditInbox()) action('Selecionar conversas', () => showInboxSelection(false));
+    }
+    var close = E('button', 'btn o', 'Fechar');
+    close.type = 'submit';
+    form.append(close);
+    dialog.replaceChildren(form);
+    dialog.showModal();
   }
 
   async function showInboxSelection(archived) {

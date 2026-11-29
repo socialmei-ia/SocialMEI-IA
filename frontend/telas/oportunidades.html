@@ -163,7 +163,8 @@ label{display:block;font-size:13px;color:var(--mu);margin-bottom:5px}
 /* ===== v6.5 · Oportunidades na linguagem do app ===== */
 .wrap{max-width:1240px}
 .o65-h{align-items:center;padding:2px 0 12px}
-.o65-h h1{font-size:28px}
+.o65-h h1{font-size:30px}.o65-h .hl::before{content:"";display:block;width:34px;height:4px;margin-bottom:12px;border-radius:2px;background:var(--y)}
+
 .o65-h .lead{margin-top:4px}
 .o65-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative}
 .o65-act .wide,.o65-act .btn,.o65-act .hb{min-height:40px}
@@ -217,6 +218,12 @@ label{display:block;font-size:13px;color:var(--mu);margin-bottom:5px}
 @media(max-width:860px){.o65-kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.o65-act{display:grid;grid-template-columns:1fr 1fr;width:100%}.o65-act .btn.pri{grid-column:1/-1;order:-1;justify-content:center}.o65-act .wide,.o65-act .hb{justify-content:center;width:100%}.o65-act .hb{white-space:nowrap;font-size:13px;padding:0 10px;gap:6px}.sech{flex-wrap:wrap;gap:2px 12px}}
 @media(prefers-reduced-motion:reduce){.o65-k{transition:none}.o65-k:hover{transform:none}}
+.filters.ov{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+/* v7.9.7: o funil já filtra por etapa, então os chips de etapa só repetiam a informação */
+#fn:not([hidden])~.filters .fl[data-f=analysis],#fn:not([hidden])~.filters .fl[data-f=cold],#fn:not([hidden])~.filters .fl[data-f=warm],#fn:not([hidden])~.filters .fl[data-f=hot]{display:none}
+.fnr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-2px 0 8px;font-size:13px}
+.fnr b{font-weight:600}
+.fn[aria-pressed=true]{border-color:var(--ac,#0a5cf5);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac,#0a5cf5) 18%,transparent)}
 </style>
 </head>
 <body>
@@ -327,7 +334,7 @@ function upd(){document.querySelectorAll(".fl").forEach(function(b){b.setAttribu
  var d=S.items.filter(isDue).length,v=sum(op());
  $("sum").innerHTML=(d?'<b>'+d+(d>1?" negociações pedem":" negociação pede")+' retorno hoje.</b> ':"Nada urgente por hoje. ")+(v?BRL.format(v)+" em negociação.":"");kpi(d,v);funnel();gq()}
 function funnel(){var el=$("fn");if(!el)return;var all=op(),tot=all.length;if(!tot){el.hidden=true;el.innerHTML="";return}el.hidden=false;var mx=Math.max.apply(null,IK.map(function(k){return op(k).length}));
- el.innerHTML='<div class="fnh"><b>Funil</b><span class="mut">'+tot+(tot===1?" negociação":" negociações")+" · "+BRL.format(sum(all))+'</span></div><div class="fns">'+IK.map(function(k){var l=op(k),w=Math.max(l.length/Math.max(mx,1),.08);return '<button type="button" class="fn fn-'+k+'" data-act="fn" data-s="'+k+'" aria-pressed="'+(S.f===k)+'" aria-label="'+IL[k][0]+": "+l.length+(l.length===1?" oportunidade":" oportunidades")+(sum(l)?", "+BRL.format(sum(l)):"")+'. Filtrar."><span class="fnb"><i style="width:'+Math.round(w*100)+'%"></i></span><span class="fnt">'+ic(k)+IL[k][0]+'</span><b>'+l.length+'</b><small>'+(sum(l)?BRL.format(sum(l)):"sem valor")+'</small></button>'}).join("")+"</div>"}
+ el.innerHTML='<div class="fnh"><b>Funil</b><span class="mut">'+tot+(tot===1?" negociação":" negociações")+" · "+BRL.format(sum(all))+'</span></div>'+(IK.indexOf(S.f)>-1?'<div class="fnr"><span class="mut">Mostrando só: <b>'+IL[S.f][0]+'</b></span><button type="button" class="chip" data-act="fn" data-s="'+S.f+'">Ver todas em andamento</button></div>':"")+'<div class="fns">'+IK.map(function(k){var l=op(k),w=Math.max(l.length/Math.max(mx,1),.08);return '<button type="button" class="fn fn-'+k+'" data-act="fn" data-s="'+k+'" aria-pressed="'+(S.f===k)+'" aria-label="'+IL[k][0]+": "+l.length+(l.length===1?" oportunidade":" oportunidades")+(sum(l)?", "+BRL.format(sum(l)):"")+'. Filtrar."><span class="fnb"><i style="width:'+Math.round(w*100)+'%"></i></span><span class="fnt">'+ic(k)+IL[k][0]+'</span><b>'+l.length+'</b><small>'+(sum(l)?BRL.format(sum(l)):"sem valor")+'</small></button>'}).join("")+"</div>"}
 function gq(){var el=$("gq");if(!el)return;var base=S.items.filter(function(o){return o.r==="open"&&(S.f==="open"||o.i===S.f)});el.hidden=(S.f==="won"||S.f==="lost")||!base.length;if(el.hidden)return;
  var G=[["due","Pedem retorno",base.filter(isDue).length],["noret","Sem retorno marcado",base.filter(function(o){return !o.f}).length],["stale","Paradas há 7+ dias",base.filter(function(o){return stale(o)>=7}).length]];
  el.innerHTML='<span class="mut">Atalhos</span>'+G.map(function(g){return '<button type="button" class="chip gqc" data-act="g" data-g="'+g[0]+'" aria-pressed="'+(S.g===g[0])+'"'+(g[2]||S.g===g[0]?"":" disabled")+'>'+g[1]+' <span class="n">'+g[2]+'</span></button>'}).join("")+(S.g?'<button type="button" class="chip" data-act="g" data-g="">Limpar</button>':"")}
@@ -582,5 +589,6 @@ function st(){try{return localStorage.getItem(K)}catch(e){return null}}
 function set(o,keep){cr.classList.toggle("cr-c",!o);b.setAttribute("aria-expanded",String(!!o));b.textContent=o?"Fechar formulário":"Nova oportunidade";if(!keep)try{localStorage.setItem(K,o?"1":"0")}catch(e){}}
 window.crOpen=function(o){set(o,true)};b.addEventListener("click",function(){var o=cr.classList.contains("cr-c");set(o);if(o){var c=document.getElementById("client");c&&c.focus()}});hd.appendChild(b);set(st()==="1",true)})();
 </script>
+<script>/* v7.9.7: esmaecido nos filtros só quando há mais itens à direita (sem polling) */(function(){var f=document.querySelector('.filters');if(!f)return;function u(){f.classList.toggle('ov',f.scrollWidth>f.clientWidth+2&&f.scrollLeft+f.clientWidth<f.scrollWidth-2)}f.addEventListener('scroll',u,{passive:true});addEventListener('resize',u);if(window.ResizeObserver)new ResizeObserver(u).observe(f);new MutationObserver(u).observe(f,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','style']});u()})();</script>
 </body>
 </html>

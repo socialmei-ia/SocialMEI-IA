@@ -349,6 +349,7 @@
   /* ---------- 2. Agenda semanal (demonstração local) ---------- */
   var agView = (function () { try { return localStorage.getItem(VIEW_KEY) === 'week' ? 'week' : 'list'; } catch (e) { return 'list'; } })();
   var agWeek = W ? W.mondayOf(new Date()) : AGI(0);
+  var agFilter = 'all'; /* filtro pelos cartões de resumo (só interface) */
   var agSel = null; /* dia aberto na faixa de dias do celular (só interface) */
   function agTime(a) { return /^\d{2}:\d{2}$/.test(a[1]) ? a[1] : ''; }
   function agLate(a) {
@@ -365,8 +366,12 @@
     var k2 = items.filter(function (p) { return agLate(p[0]); }).length;
     var k3 = items.filter(function (p) { return !p[0][4]; }).length;
     var k4 = items.filter(function (p) { return p[0][4]; }).length;
-    var kpi = [['Hoje', k1, k1 ? 'on' : ''], ['Atrasados', k2, k2 ? 'warn' : ''], ['Pendentes', k3, ''], ['Feitos', k4, '']].map(function (x) { return '<div class="ag-k" data-tone="' + x[2] + '" role="listitem"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
+    var AGF = { today: 'Hoje', late: 'Atrasados', pending: 'Pendentes', done: 'Feitos' };
+    var total = items.length;
+    if (agFilter !== 'all') items = items.filter(function (p) { var a = p[0]; return agFilter === 'today' ? !a[4] && agIso(a) === today : agFilter === 'late' ? agLate(a) : agFilter === 'done' ? !!a[4] : !a[4]; });
+    var kpi = [['Hoje', k1, k1 ? 'on' : '', 'today'], ['Atrasados', k2, k2 ? 'warn' : '', 'late'], ['Pendentes', k3, '', 'pending'], ['Feitos', k4, '', 'done']].map(function (x) { return '<button type="button" class="ag-k" data-tone="' + x[2] + '" data-a="agf:' + x[3] + '" aria-pressed="' + (agFilter === x[3]) + '"><span>' + x[0] + '</span><b>' + x[1] + '</b></button>'; }).join('');
     var sw = W ? '<div class="wk-sw" role="group" aria-label="Forma de ver a agenda">' + [['list', 'Lista'], ['week', 'Semana']].map(function (v) { return '<button type="button" data-a="agv:' + v[0] + '" aria-pressed="' + (agView === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>' : '';
+    var fbar = agFilter !== 'all' ? '<p class="ag-fb ag-fshow" role="status">Mostrando só: <b>' + AGF[agFilter] + '</b> · <button type="button" class="ag-clr" data-a="agf:' + agFilter + '">Ver todos</button></p>' : '';
     var body = '';
     if (agView === 'week' && W) {
       body = '<div id="wk70"></div>';
@@ -394,8 +399,8 @@
       }).join('') + '</div>';
     }
     return '<section class="pg sm-agenda" data-agenda="local"><header class="ag-head"><div class="ag-title"><span class="ag-eyebrow">Agenda</span><h1>Seus horários e lembretes</h1><p class="ag-sub">Combine retornos com clientes e não esqueça nada. Lembretes da demonstração ficam só neste navegador.</p></div><button class="btn ag-add" data-a="agnew">Novo lembrete</button></header>' +
-      '<div class="ag-kpis" role="list" aria-label="Resumo dos lembretes">' + kpi + '</div>' +
-      '<section class="ag-card ag-rem"><div class="ag-ch"><h2>Lembretes</h2><span>' + items.length + (items.length === 1 ? ' lembrete' : ' lembretes') + '</span>' + sw + '</div>' + body + '</section></section>';
+      '<div class="ag-kpis" role="group" aria-label="Resumo dos lembretes. Escolha um para filtrar a lista">' + kpi + '</div>' +
+      '<section class="ag-card ag-rem"><div class="ag-ch"><h2>Lembretes</h2><span>' + (agFilter !== 'all' ? items.length + ' de ' + total + ' lembretes' : items.length + (items.length === 1 ? ' lembrete' : ' lembretes')) + '</span>' + sw + '</div>' + fbar + body + '</section></section>';
   }
   function mountWeek() {
     var box = document.getElementById('wk70');
@@ -564,6 +569,7 @@
       if (v === 'opp') { openOportunidade({ idx: x.linked ? x.idx : -1, nome: x.contact, titulo: '' }); return false; }
       return false;
     },
+    agf: function (v) { agFilter = agFilter === v ? 'all' : (v === 'today' || v === 'late' || v === 'pending' || v === 'done' ? v : 'all'); if (agFilter !== 'all') { agView = 'list'; try { localStorage.setItem(VIEW_KEY, agView); } catch (e) {} } },
     agv: function (v) { agView = v === 'week' ? 'week' : 'list'; try { localStorage.setItem(VIEW_KEY, agView); } catch (e) {} },
     agok: function (v) { var a = S.ag[+v]; if (a) a[4] = a[4] ? 0 : 1; }
   });

@@ -50,6 +50,7 @@ module.exports = async (browser, origin) => {
       });
       try {
         await page.goto(origin + "/frontend/socialmei-app.html#/caixa");
+        await page.getByRole("button", { name: "Organizar conversas", exact: true }).click();
         await page.getByRole("button", { name: "Conversas ocultas", exact: true }).click();
         const dialog = page.locator("dialog[open]");
         await dialog.getByText("Contato oculto", { exact: true }).waitFor();

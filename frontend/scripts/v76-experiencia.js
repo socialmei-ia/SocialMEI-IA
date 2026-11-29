@@ -53,7 +53,7 @@
       const push = (it) => { it.snoozed = !!snz[it.key]; items.push(it); };
       const demo = !remote();
       // Conversas aguardando resposta
-      const conv = typeof unread === "function" ? C.filter(unread) : [];
+      const conv = typeof attn === "function" ? C.filter(attn) : typeof unread === "function" ? C.filter(unread) : [];
       conv.slice(0, 3).forEach((c, n) => push({
         key: "c_" + c[0], kind: "conversa", icon: "chat", tone: "b", score: 82 - n,
         title: "Responder " + first(c[1]), detail: String(typeof prev === "function" ? prev(c) : c[5] || ""),
@@ -234,7 +234,7 @@
       const t0 = today0(), vToday = V.filter((v) => { const t = pdt(v[4]); return t > 0 && dayOf(t) === t0; });
       const paidToday = vToday.filter((v) => v[5] === "Pago"), pend = typeof pendV === "function" ? pendV() : [];
       const ag = S.ag || [], doneN = ag.filter((a) => a[0] === "Hoje" && a[4]).length, openA = ag.filter((a) => a[0] === "Hoje" && !a[4]), tomorrow = ag.filter((a) => a[0] === "Amanhã" && !a[4]);
-      const conv = typeof unread === "function" ? C.filter(unread).length : 0, ds = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+      const conv = typeof attn === "function" ? C.filter(attn).length : typeof unread === "function" ? C.filter(unread).length : 0, ds = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
       const lines = [
         `Resumo do dia · ${S.biz.nome} · ${ds}`,
         remote() ? "" : "(dados de exemplo da demonstração)",

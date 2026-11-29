@@ -144,6 +144,7 @@ module.exports = async (browser, origin) => {
       await page.getByRole("button", {name: "Retomar automação", exact: true}).waitFor();
       assert.equal(waState, "human");
       await page.goto(origin + "/frontend/socialmei-app.html#/caixa");
+      await page.getByRole("button", {name: "Organizar conversas"}).click();
       await page.getByRole("button", {name: "Selecionar conversas"}).click();
       const dialog = page.locator("dialog[open]");
       for (const id of [2, 3]) await dialog.getByRole("checkbox", {name: new RegExp("Contato " + id)}).check();
@@ -151,6 +152,7 @@ module.exports = async (browser, origin) => {
       await dialog.getByText("Alteração confirmada.").waitFor();
       assert.deepEqual([...archived].sort(), [2, 3]);
       await dialog.getByRole("button", {name: "Fechar"}).click();
+      await page.getByRole("button", {name: "Organizar conversas"}).click();
       await page.getByRole("button", {name: "Conversas arquivadas"}).click();
       await dialog.getByRole("checkbox", {name: /Contato 2/}).check();
       await dialog.getByRole("button", {name: "Desarquivar selecionadas"}).click();
