@@ -9,6 +9,7 @@ import threading
 import unicodedata
 from email.headerregistry import Address
 from email.errors import HeaderParseError
+from ipaddress import ip_address, ip_network
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
@@ -382,18 +383,38 @@ class WorkspaceCreate(Strict):
         return value
 
 
-def throttle(address, action, *, timeout_seconds=None):
+def login_peer_key(request):
+    # Only use the ASGI peer. Forwarded headers are interpreted by the server's
+    # trusted proxy configuration, never by this route.
+    try:
+        peer = ip_address(request.client.host if request.client else "")
+    except ValueError:
+        return None
+    if getattr(peer, "ipv4_mapped", None):
+        peer = peer.ipv4_mapped
+    # A private peer can be the same reverse proxy for every account.
+    if not peer.is_global or peer.is_multicast:
+        return None
+    if peer.version == 6:
+        return str(ip_network((peer, 64), strict=False))
+    return str(peer)
+
+
+def throttle(address, action, *, timeout_seconds=None, login_peer=None):
     # Database counters survive process/container restart. No password or email in keys.
     if timeout_seconds is not None and (type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 10):
         raise ValueError("Limite de espera inválido.")
+    buckets = []
+    if action != "login":
+        buckets.append(("global:" + action, 60, 30))
+    elif login_peer:
+        buckets.append(("login-peer:" + login_peer, 60, 30))
+    buckets.append((action + ":" + address, 900, 10))
     with connect() as conn:
         if timeout_seconds is not None:
             conn.execute("SELECT set_config('lock_timeout',%s,true),set_config('statement_timeout',%s,true)",
                          (str(timeout_seconds) + 's', str(timeout_seconds) + 's'))
-        for key, seconds, maximum in [
-            ("global:" + action, 60, 30),
-            (action + ":" + address, 900, 10),
-        ]:
+        for key, seconds, maximum in buckets:
             count = conn.execute(
                 "INSERT INTO socialmei.auth_limites (chave) VALUES (%s) ON CONFLICT (chave) DO UPDATE SET tentativas=CASE WHEN auth_limites.inicio<NOW()-make_interval(secs=>%s) THEN 1 ELSE auth_limites.tentativas+1 END, inicio=CASE WHEN auth_limites.inicio<NOW()-make_interval(secs=>%s) THEN NOW() ELSE auth_limites.inicio END RETURNING tentativas",
                 (digest(key), seconds, seconds),
@@ -437,9 +458,9 @@ def identity_in(conn, user_id, workspace_id):
 
 
 @router.post("/auth/login")
-def login(payload: Login, response: Response):
+def login(payload: Login, request: Request, response: Response):
     require_enabled()
-    throttle(payload.email, "login")
+    throttle(payload.email, "login", login_peer=login_peer_key(request))
     with connect() as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             "SELECT u.id, c.senha_hash, c.ativo FROM socialmei.users u JOIN socialmei.auth_credenciais c ON c.user_id=u.id WHERE LOWER(BTRIM(u.email))=%s FOR UPDATE OF c",

@@ -9,10 +9,11 @@ from uuid import uuid4
 
 import psycopg
 from account_admin import create_admin, enable_user, reset_password
-from account_auth import COOKIE, Password, Register, digest, hash_password, origin, verify_password
+from account_auth import COOKIE, Password, Register, digest, hash_password, login_peer_key, origin, verify_password
 from app import app
 from auth_context import principal
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 DB = os.getenv("TEST_DATABASE_URL", "").strip()
 ORIGIN = "https://app.example.com"
@@ -60,6 +61,21 @@ class AccountGuards(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.client = TestClient(app, base_url=ORIGIN)
+
+    def test_login_peer_uses_public_asgi_address_and_ignores_forwarded_headers(self):
+        def request(peer):
+            return Request({
+                "type": "http",
+                "client": (peer, 18000) if peer else None,
+                "headers": [(b"x-forwarded-for", b"8.8.8.8"), (b"x-real-ip", b"1.1.1.1")],
+            })
+
+        for peer in (None, "testclient", "172.21.0.7", "127.0.0.1", "ff02::1"):
+            with self.subTest(peer=peer):
+                self.assertIsNone(login_peer_key(request(peer)))
+        self.assertEqual(login_peer_key(request("8.8.4.4")), "8.8.4.4")
+        self.assertEqual(login_peer_key(request("::ffff:8.8.4.4")), "8.8.4.4")
+        self.assertEqual(login_peer_key(request("2606:4700::1234")), "2606:4700::/64")
 
     def test_registration_policy_is_public_no_store_and_does_not_open_database(self):
         with patch(
@@ -531,6 +547,21 @@ class AccountDatabaseTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 429)
         self.assertIn("Retry-After", response.headers)
+
+    def test_login_uses_identity_limit_even_when_legacy_global_bucket_is_full(self):
+        keys = [digest(key) for key in ("global:login", "login:another@example.com")]
+        with psycopg.connect(DB) as conn:
+            for key in keys:
+                conn.execute(
+                    "INSERT INTO socialmei.auth_limites(chave,tentativas) VALUES (%s,31) "
+                    "ON CONFLICT (chave) DO UPDATE SET tentativas=31, inicio=NOW()",
+                    (key,),
+                )
+        self.login("admin@example.com")
+        with psycopg.connect(DB) as conn:
+            self.assertEqual(conn.execute(
+                "SELECT tentativas FROM socialmei.auth_limites WHERE chave=%s", (keys[0],)
+            ).fetchone()[0], 31)
 
     def test_logout_expiry_password_change_and_private_reset_revoke_sessions(self):
         first = self.register()
