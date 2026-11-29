@@ -23,7 +23,7 @@ const entries = ["entrada", "sobre", "testes-publicos", "admin", "transferencia"
 const mutatingAuth = new Set(["login", "logout", "workspaces/switch"].map((name) => "/api/v1/auth/" + name));
 const matches = [
   ".hero", ".cx4-seg", ".cx4-rows", ".cx4-opts", ".ag-kpis", ".ag-rem", ".ag-ap",
-  ".cli-so", ".pn360", ".g75-kpis", ".meic", ".rp", ".cfg-shell", "iframe",
+  ".cli-so", ".pn360", ".g75-kpis", ".meic", ".rp", ".cfg-shell", ".au74-g", "iframe",
 ];
 
 function fulfillFrontend(route, root, pathname) {
@@ -114,12 +114,17 @@ async function exercise(page, route) {
     await dialog.getByRole("button", { name: "Fechar" }).click();
   }
   if (route === "agenda") {
+    assert.equal(await page.locator("#v > .sm-agenda[data-agenda=remote] > .ag-kpis .ag-k").count(), 4);
+    assert.equal(await page.getByRole("form", { name: "Período da Agenda" }).isVisible(), false);
     const today = page.locator("#v button.ag-k").filter({ hasText: "Hoje" });
     await today.waitFor();
     await today.click();
     assert.equal(await today.getAttribute("aria-pressed"), "true");
-    await today.click();
+    await page.getByRole("button", { name: "Ver todos", exact: true }).click();
     assert.equal(await today.getAttribute("aria-pressed"), "false");
+  }
+  if (route === "automacoes") {
+    assert.equal(await page.locator("#v .au74-g").count(), 4);
   }
   if (route === "negocio") {
     const card = page.locator("#v .meic");
@@ -210,6 +215,11 @@ async function run() {
           results.push({ width, theme, route, baseline, integrated, equivalentData });
           if (verify) {
             assert(integrated.overflow <= 2, `Overflow ${route} · ${width}px · ${theme}`);
+            if (route === "agenda") {
+              assert.equal(baseline.markers[".ag-kpis"].length, 1);
+              assert.equal(integrated.markers[".ag-kpis"].length, 1);
+              assert.equal(integrated.markers[".ag-rem"][0][6], baseline.markers[".ag-rem"][0][6]);
+            }
             await exercise(livePage, route);
           }
         }

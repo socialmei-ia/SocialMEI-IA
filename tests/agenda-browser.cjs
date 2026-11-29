@@ -31,7 +31,9 @@ module.exports = async function (browser, origin) {
             body: 'const SOCIALMEI_CONFIG={auth:{mode:"remote",apiBaseUrl:"/api/v1"}};',
           });
         if (!url.pathname.startsWith("/api/v1/")) return route.continue();
-        if (p === "/auth/session") return route.fulfill({ json: identity });
+        if (p === "/auth/session") return new Promise((resolve) => {
+          setTimeout(() => resolve(route.fulfill({ json: identity })), 250);
+        });
         if (p === "/auth/preferences")
           return route.fulfill({
             json: { preferences: { theme: width === 390 ? "dark" : "light" }, revision: 0 },
@@ -97,16 +99,27 @@ module.exports = async function (browser, origin) {
         assert.match(meiMarkup, /disabled>Marcar como pago/);
         assert(await createButton.isDisabled());
         await page.getByRole("button", { name: "Consultar agenda", exact: true }).click();
-        await page.getByText("Nenhum lembrete neste período.", { exact: true }).waitFor();
+        await page.getByText("Nenhum lembrete por aqui.", { exact: true }).waitFor();
+        assert.equal(await page.locator("#v > .sm-agenda[data-agenda=remote] > .ag-kpis .ag-k").count(), 4);
+        assert(await page.getByText("Opções da Agenda", { exact: true }).isVisible());
+        assert.equal(await page.getByRole("form", { name: "Período da Agenda" }).isVisible(), false);
+        await page.getByText("Opções da Agenda", { exact: true }).click();
+        assert(await page.getByRole("form", { name: "Período da Agenda" }).isVisible());
+        await page.getByText("Opções da Agenda", { exact: true }).click();
         if (role === "viewer") {
           assert(
             await createButton.isDisabled(),
           );
           assert.equal(posts.length, 0);
+          await page.evaluate(() => { location.hash = "#/automacoes"; });
+          await page.locator("#v .au74-g").first().waitFor();
+          assert.equal(await page.locator("#v .au74-g").count(), 4);
           assert.deepEqual(errors, []);
           continue;
         }
-        await createButton.click();
+        await page.getByRole("button", { name: "Retorno amanhã", exact: true }).click();
+        await page.locator("#f_agenda_title").waitFor();
+        assert.equal(await page.locator("#f_agenda_title").inputValue(), "Retorno com cliente");
         await page.getByLabel("O que lembrar", { exact: false }).fill("Revisar orçamento de teste");
         await page.locator("#f_agenda_date").fill("2026-11-02");
         await page.locator("#f_agenda_time").fill("14:30");
@@ -157,10 +170,11 @@ module.exports = async function (browser, origin) {
           })
           .waitFor();
         assert.equal(rows[0].status, "done");
+        await page.locator(".agi summary").click();
         await page.locator(".agi").getByRole("button", { name: "Cancelar", exact: true }).click();
         assert.equal(rows[0].status, "done");
         await page.locator(".agi").getByRole("button", { name: "Confirmar cancelamento", exact: true }).click();
-        await page.getByText("Nenhum lembrete neste período.", { exact: true }).waitFor();
+        await page.getByText("Nenhum lembrete por aqui.", { exact: true }).waitFor();
         assert.equal(rows[0].status, "cancelled");
         await page.evaluate(() => {
           const original = Storage.prototype.getItem;
@@ -173,10 +187,10 @@ module.exports = async function (browser, origin) {
           window.render();
         });
         await page.getByText(/O navegador não permite preservar operações/).waitFor();
-        assert(await page.getByRole("button", { name: "Novo lembrete", exact: true }).isDisabled());
+        assert(await createButton.isDisabled());
         await page.evaluate(() => window.__restoreAgendaStorage());
         await page.getByRole("button", { name: "Consultar agenda", exact: true }).click();
-        await page.getByText("Nenhum lembrete neste período.", { exact: true }).waitFor();
+        await page.getByText("Nenhum lembrete por aqui.", { exact: true }).waitFor();
         assert.equal(
           await page.evaluate(() => !!localStorage.getItem("socialmei-agenda-pending-v1:91:17")),
           false,

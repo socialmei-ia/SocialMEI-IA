@@ -67,6 +67,7 @@
     document.body.appendChild(script);
   });
   await window.SocialMEIV22.ready;
+  document.dispatchEvent(new Event("socialmei-app-ready"));
   await new Promise((resolve) => {
     const ui = document.createElement("script");
     ui.src = "scripts/v781-atendimento-ui.js";
@@ -79,7 +80,7 @@
   });
   {
     const v70 = document.createElement("script");
-    v70.src = "scripts/v70-conectada.js";
+    v70.src = "scripts/v70-conectada.js?v=7911-zip";
     v70.onerror = () => console.warn("Experiência conectada indisponível.");
     v70.onload = () => {
       const v72 = document.createElement("script");
@@ -104,14 +105,14 @@
   }
   if (auth.remote) {
     const agenda = document.createElement("script");
-    agenda.src = "scripts/v22-agenda.js?v=795-agenda-2";
+    agenda.src = "scripts/v22-agenda.js?v=7911-zip";
     agenda.onload = () => {
       const appointments = document.createElement("script");
-      appointments.src = "scripts/v22-appointments.js?v=795-agenda-1";
+      appointments.src = "scripts/v22-appointments.js?v=7911-zip";
       appointments.onerror = () => console.warn("Agendamentos de serviços indisponíveis.");
       document.body.appendChild(appointments);
       const agendaHours = document.createElement("script");
-      agendaHours.src = "scripts/agenda-hours.js?v=795-agenda-1";
+      agendaHours.src = "scripts/agenda-hours.js?v=7911-zip";
       agendaHours.onerror = () => console.warn("Funcionamento da agenda indisponível.");
       document.body.appendChild(agendaHours);
     };

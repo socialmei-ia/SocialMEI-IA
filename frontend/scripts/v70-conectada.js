@@ -359,8 +359,10 @@
     var now = new Date(), hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     return iso === today && !!agTime(a) && agTime(a) < hhmm;
   }
-  function agenda70() {
-    var items = S.ag.map(function (a, k) { return [a, k]; });
+  function agenda70(model) {
+    var filter = model ? model.filter : agFilter;
+    var view = model ? model.view : agView;
+    var items = (model ? model.items : S.ag).map(function (a, k) { return [a, k]; });
     var today = AGI(0);
     var k1 = items.filter(function (p) { return !p[0][4] && agIso(p[0]) === today; }).length;
     var k2 = items.filter(function (p) { return agLate(p[0]); }).length;
@@ -368,18 +370,20 @@
     var k4 = items.filter(function (p) { return p[0][4]; }).length;
     var AGF = { today: 'Hoje', late: 'Atrasados', pending: 'Pendentes', done: 'Feitos' };
     var total = items.length;
-    if (agFilter !== 'all') items = items.filter(function (p) { var a = p[0]; return agFilter === 'today' ? !a[4] && agIso(a) === today : agFilter === 'late' ? agLate(a) : agFilter === 'done' ? !!a[4] : !a[4]; });
-    var kpi = [['Hoje', k1, k1 ? 'on' : '', 'today'], ['Atrasados', k2, k2 ? 'warn' : '', 'late'], ['Pendentes', k3, '', 'pending'], ['Feitos', k4, '', 'done']].map(function (x) { return '<button type="button" class="ag-k" data-tone="' + x[2] + '" data-a="agf:' + x[3] + '" aria-pressed="' + (agFilter === x[3]) + '"><span>' + x[0] + '</span><b>' + x[1] + '</b></button>'; }).join('');
-    var sw = W ? '<div class="wk-sw" role="group" aria-label="Forma de ver a agenda">' + [['list', 'Lista'], ['week', 'Semana']].map(function (v) { return '<button type="button" data-a="agv:' + v[0] + '" aria-pressed="' + (agView === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>' : '';
-    var fbar = agFilter !== 'all' ? '<p class="ag-fb ag-fshow" role="status">Mostrando só: <b>' + AGF[agFilter] + '</b> · <button type="button" class="ag-clr" data-a="agf:' + agFilter + '">Ver todos</button></p>' : '';
+    if (filter !== 'all') items = items.filter(function (p) { var a = p[0]; return filter === 'today' ? !a[4] && agIso(a) === today : filter === 'late' ? agLate(a) : filter === 'done' ? !!a[4] : !a[4]; });
+    var kpi = [['Hoje', k1, k1 ? 'on' : '', 'today'], ['Atrasados', k2, k2 ? 'warn' : '', 'late'], ['Pendentes', k3, '', 'pending'], ['Feitos', k4, '', 'done']].map(function (x) { return '<button type="button" class="ag-k" data-tone="' + x[2] + '" data-a="agf:' + x[3] + '" aria-pressed="' + (filter === x[3]) + '"><span>' + x[0] + '</span><b>' + (model && model.phase !== 'ready' && !total ? '—' : x[1]) + '</b></button>'; }).join('');
+    var sw = W ? '<div class="wk-sw" role="group" aria-label="Forma de ver a agenda">' + [['list', 'Lista'], ['week', 'Semana']].map(function (v) { return '<button type="button" data-a="agv:' + v[0] + '" aria-pressed="' + (view === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>' : '';
+    var fbar = filter !== 'all' ? '<p class="ag-fb ag-fshow" role="status">Mostrando só: <b>' + AGF[filter] + '</b> · <button type="button" class="ag-clr" data-a="agf:' + filter + '">Ver todos</button></p>' : '';
     var body = '';
-    if (agView === 'week' && W) {
+    if (view === 'week' && W) {
       body = '<div id="wk70"></div>';
+    } else if (model && !items.length && model.phase !== 'ready') {
+      body = '';
     } else if (!items.length && total) {
-      body = '<div class="ag-empty"><p class="ag-et">Nenhum lembrete em “' + AGF[agFilter] + '”.</p><p class="ag-eh">Use “Ver todos” para voltar à lista completa.</p></div>';
+      body = '<div class="ag-empty"><p class="ag-et">Nenhum lembrete em “' + AGF[filter] + '”.</p><p class="ag-eh">Use “Ver todos” para voltar à lista completa.</p></div>';
     } else if (!items.length) {
-      body = '<div class="ag-empty"><span class="ag-ei" aria-hidden="true">' + i('cal', 28) + '</span><p class="ag-et">Nenhum lembrete por aqui.</p><p class="ag-eh">Comece por um atalho ou crie o seu.</p><div class="ag-ex">' +
-        '<button class="btn o sm2" data-a="agnew:amanha">Retorno amanhã</button><button class="btn o sm2" data-a="agnew:cobranca">Cobrar em 3 dias</button><button class="btn" data-a="agnew">' + i('plus') + 'Novo lembrete</button></div></div>';
+      body = '<div class="ag-empty"><span class="ag-ei" aria-hidden="true">' + i('cal', 28) + '</span><p class="ag-et">Nenhum lembrete por aqui.</p>' + (model && !model.writable ? '' :
+        '<p class="ag-eh">Comece por um atalho ou crie o seu.</p><div class="ag-ex"><button class="btn o sm2" data-a="agnew:amanha">Retorno amanhã</button><button class="btn o sm2" data-a="agnew:cobranca">Cobrar em 3 dias</button><button class="btn" data-a="agnew">' + i('plus') + 'Novo lembrete</button></div>') + '</div>';
     } else {
       var sorted = items.slice().sort(function (a, b) { return (agIso(a[0]) + (agTime(a[0]) || '99')).localeCompare(agIso(b[0]) + (agTime(b[0]) || '99')); });
       var groups = [], seen = {};
@@ -394,13 +398,13 @@
         return '<div class="ag-day"><h3>' + esc(d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })) + (relTag[g.iso] ? '<span class="ag-rel">' + relTag[g.iso] + '</span>' : '') + '</h3>' +
           g.list.map(function (p) {
             var a = p[0], k = p[1];
-            return '<div class="agi' + (a[4] ? ' done' : '') + (agLate(a) ? ' late' : '') + '"><button class="ckb" role="checkbox" aria-checked="' + (!!a[4]) + '" aria-label="Marcar como feito: ' + esc(a[2]) + '" data-a="agok:' + k + '">' + (a[4] ? '✓' : '') + '</button><time>' + esc(agTime(a) || '—') + '</time><div class="cks"><strong>' + esc(a[2]) + '</strong>' + (a[3] ? '<p class="ag-meta">Cliente: ' + esc(a[3]) + '</p>' : '') + '</div></div>';
+            return '<div class="agi' + (a[4] ? ' done' : '') + (agLate(a) ? ' late' : '') + '"><button class="ckb" role="checkbox" aria-checked="' + (!!a[4]) + '" aria-label="Marcar como feito: ' + esc(a[2]) + '" data-a="agok:' + k + '">' + (a[4] ? '✓' : '') + '</button><time>' + esc(agTime(a) || '—') + '</time><div class="cks"><strong>' + esc(a[2]) + '</strong>' + (a[3] ? '<p class="ag-meta">Cliente: ' + esc(a[3]) + '</p>' : '') + (model && a[6] ? '<p class="ag-meta">' + esc(a[6]) + '</p>' : '') + '</div></div>';
           }).join('') + '</div>';
       }).join('') + '</div>';
     }
-    return '<section class="pg sm-agenda" data-agenda="local"><header class="ag-head"><div class="ag-title"><span class="ag-eyebrow">Agenda</span><h1>Seus horários e lembretes</h1><p class="ag-sub">Combine retornos com clientes e não esqueça nada. Lembretes da demonstração ficam só neste navegador.</p></div><button class="btn ag-add" data-a="agnew">Novo lembrete</button></header>' +
+    return '<section class="pg sm-agenda" data-agenda="' + (model ? 'remote' : 'local') + '"><header class="ag-head"><div class="ag-title"><span class="ag-eyebrow">Agenda</span><h1>Seus horários e lembretes</h1><p class="ag-sub">Combine retornos com clientes e não esqueça nada.' + (model ? '' : ' Lembretes da demonstração ficam só neste navegador.') + '</p></div><button class="btn ag-add" aria-label="Novo lembrete" data-a="agnew"' + (model && !model.writable ? ' disabled' : '') + '>Novo lembrete</button></header>' +
       '<div class="ag-kpis" role="group" aria-label="Resumo dos lembretes. Escolha um para filtrar a lista">' + kpi + '</div>' +
-      '<section class="ag-card ag-rem"><div class="ag-ch"><h2>Lembretes</h2><span>' + (agFilter !== 'all' ? items.length + ' de ' + total + ' lembretes' : items.length + (items.length === 1 ? ' lembrete' : ' lembretes')) + '</span>' + sw + '</div>' + fbar + body + '</section></section>';
+      '<section class="ag-card ag-rem"><div class="ag-ch"><h2>Lembretes</h2><span>' + (filter !== 'all' ? items.length + ' de ' + total + ' lembretes' : items.length + (items.length === 1 ? ' lembrete' : ' lembretes')) + '</span>' + sw + '</div>' + fbar + body + '</section></section>';
   }
   function mountWeek() {
     var box = document.getElementById('wk70');
@@ -579,8 +583,10 @@
       openLembrete(pre);
       return false;
     };
-    window.agenda = agenda70;
   }
+  window.agenda = remote ? function () {
+    return agenda70({ items: [], filter: 'all', view: 'list', writable: false, phase: 'loading' });
+  } : function () { return agenda70(); };
 
   /* mensagens vindas da tela de Oportunidades (quadro embutido, mesma origem) */
   window.addEventListener('message', function (e) {
@@ -643,7 +649,8 @@
   };
   document.addEventListener('socialmei-agenda-painted', function () { if (location.hash === '#/negocio/clientes') paint360(); });
   watchWrites();
-  window.SocialMEI70 = { model360: model360, openLembrete: openLembrete, openOportunidade: openOportunidade, _t: { opps: function () { return oppStore; }, invalidate: invalidateOpps, load: loadOpps } };
+  window.SocialMEI70 = { agenda: agenda70, model360: model360, openLembrete: openLembrete, openOportunidade: openOportunidade, _t: { opps: function () { return oppStore; }, invalidate: invalidateOpps, load: loadOpps } };
+  document.dispatchEvent(new Event('socialmei-premium-agenda-ready'));
   var r0 = route();
   if ((r0.r === 'negocio' && r0.a === 'clientes') || r0.r === 'caixa' || r0.r === 'agenda') render();
 })();

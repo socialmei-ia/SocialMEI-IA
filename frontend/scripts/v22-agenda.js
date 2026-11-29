@@ -127,6 +127,7 @@
       localStorage.setItem(VIEW_KEY, view);
     } catch (_) {}
     if (view === "week") {
+      s.filter = "all";
       s.weekStart = window.SocialMEIAgendaWeek.mondayOf(new Date());
       const r = weekRange(s.weekStart);
       s.from = r.from;
@@ -430,15 +431,7 @@
     if (resuming) form.querySelector("button[type=button]")?.focus();
   }
   /* ---------- v7.3 · peças da tela ---------- */
-  const FILTERS = [["all", "Todos"], ["today", "Hoje"], ["pending", "Pendentes"], ["late", "Atrasados"], ["done", "Feitos"]];
   const isLate = (item, now) => item.status === "pending" && Date.parse(item.scheduled_for) < now;
-  const icon = (d) => {
-    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
-    for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "26", height: "26", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })) svg.setAttribute(k, v);
-    path.setAttribute("d", d);
-    svg.append(path);
-    return svg;
-  };
   /* Próximo compromisso: lembrete pendente ou serviço em andamento/agendado, só com dados já carregados. */
   function nextNode(s) {
     if (s.phase !== "ready" && !s.items.length) return null;
@@ -579,115 +572,12 @@
       },
     });
   }
-  function paint() {
-    if (!active()) return;
-    const s = current(),
-      view = document.getElementById("v");
-    if (!view) return;
-    let hasPending = false;
-    try {
-      hasPending = !!localStorage.getItem(key());
-    } catch (_) {
-      s.phase = "error";
-      s.error =
-        "O navegador não permite preservar operações. Confira as permissões de armazenamento antes de salvar.";
-    }
-    const section = element("section");
-    section.className = "pg sm-agenda";
-    section.dataset.agenda = "true";
-    const live = s.items
-        .filter((item) => item.status !== "cancelled")
-        .sort((a, b) => Date.parse(a.scheduled_for) - Date.parse(b.scheduled_for)),
-      now = Date.now(),
-      today = localDate(new Date()),
-      kp = {
-        today: live.filter((i) => i.status === "pending" && localDate(new Date(i.scheduled_for)) === today).length,
-        late: live.filter((i) => isLate(i, now)).length,
-        pend: live.filter((i) => i.status === "pending").length,
-        done: live.filter((i) => i.status === "done").length,
-      };
-    /* cabeçalho */
-    const head = element("header");
-    head.className = "ag-head";
-    const ttl = element("div");
-    ttl.className = "ag-title";
-    const eyebrow = element("span", "Agenda");
-    eyebrow.className = "ag-eyebrow";
-    const sub = element("p", "Salvos no negócio da sua sessão. Nenhuma mensagem ou notificação externa é enviada.");
-    sub.className = "ag-sub";
-    ttl.append(eyebrow, element("h1", "Seus horários e lembretes"), sub);
-    const add = element("button", "Novo lembrete");
-    add.type = "button";
-    add.setAttribute("aria-label", "Novo lembrete");
-    add.className = "btn ag-add";
-    add.title = "Atalho: tecla N";
-    add.disabled = s.busy || s.phase !== "ready" || !canWrite();
-    add.onclick = () => create();
-    head.append(ttl, add);
-    section.append(head);
-    if (!canWrite()) {
-      const ro = element("p", "Seu acesso é só de leitura: você pode consultar a Agenda, mas não criar nem alterar lembretes.");
-      ro.className = "ag-ro";
-      section.append(ro);
-    }
-    /* indicadores: só contagens reais dos lembretes carregados */
-    if (s.phase === "ready" || live.length) {
-      const k = element("div");
-      k.className = "ag-kpis";
-      k.setAttribute("role", "group");
-      k.setAttribute("aria-label", "Resumo dos lembretes do período. Escolha um para filtrar a lista");
-      for (const [label, n, tone, f] of [
-        ["Hoje", kp.today, kp.today ? "on" : "", "today"],
-        ["Atrasados", kp.late, kp.late ? "warn" : "", "late"],
-        ["Pendentes no período", kp.pend, "", "pending"],
-        ["Feitos", kp.done, "", "done"],
-      ]) {
-        const c = element("button");
-        c.type = "button";
-        c.className = "ag-k";
-        c.dataset.tone = tone;
-        c.setAttribute("aria-pressed", String(s.filter === f));
-        c.append(element("span", label), element("b", n));
-        c.onclick = () => {
-          s.filter = s.filter === f ? "all" : f;
-          if (s.view === "week") setView(s, "list");
-          else paint();
-        };
-        k.append(c);
-      }
-      section.append(k);
-    }
-    const holder = element("div");
-    holder.dataset.agNexth = "true";
-    const nn = nextNode(s);
-    if (nn) holder.append(nn);
-    section.append(holder);
-    if (canWrite()) section.append(quickNode(s));
-    /* cartão: lembretes */
-    const rem = element("section");
-    rem.className = "ag-card ag-rem";
-    rem.setAttribute("aria-labelledby", "ag-rem-h");
-    const rh = element("div");
-    rh.className = "ag-ch";
-    const rt = element("h2", "Lembretes");
-    rt.id = "ag-rem-h";
-    rh.append(rt, element("span", live.length ? live.length + " no período" : ""));
-    if (window.SocialMEIAgendaWeek) {
-      const sw = element("div");
-      sw.className = "wk-sw";
-      sw.setAttribute("role", "group");
-      sw.setAttribute("aria-label", "Forma de ver a agenda");
-      for (const [v, t] of [["list", "Lista"], ["week", "Semana"]]) {
-        const b = element("button", t);
-        b.type = "button";
-        b.setAttribute("aria-pressed", String(s.view === v));
-        b.disabled = s.busy;
-        b.onclick = () => setView(s, v);
-        sw.append(b);
-      }
-      rh.append(sw);
-    }
-    rem.append(rh);
+  function loadPeriod(s) {
+    s.view = "list";
+    load(s);
+  }
+
+  function periodForm(s) {
     const filters = element("form");
     filters.className = "ag-range";
     filters.setAttribute("aria-label", "Período da Agenda");
@@ -704,7 +594,7 @@
       q.onclick = () => {
         s.from = shift(a0);
         s.to = shift(b0);
-        load(s);
+        loadPeriod(s);
       };
       quick.append(q);
     }
@@ -737,184 +627,150 @@
         paint();
         return;
       }
-      load(s);
+      loadPeriod(s);
     };
-    const feedback = element("p", s.error || (s.phase === "loading" ? "Consultando a Agenda…" : s.message || ""));
-    feedback.className = "ag-fb";
-    if (s.error) feedback.dataset.kind = "err";
-    feedback.setAttribute("role", "status");
-    feedback.setAttribute("aria-live", "polite");
-    rem.append(filters, feedback);
-    if (s.phase === "error" && s.view !== "week") {
-      const retry = element("button", "Tentar de novo");
-      retry.type = "button";
-      retry.className = "btn o ag-retry";
-      retry.onclick = () => load(s);
-      rem.append(retry);
+    return filters;
+  }
+
+  function actionButton(label, run) {
+    const button = element("button", label);
+    button.type = "button";
+    button.className = "btn o sm2";
+    button.onclick = run;
+    return button;
+  }
+
+  function appointmentOrTools(s, kind, title) {
+    const panel = element("details");
+    panel.className = "ag-card ag-more";
+    panel.open = !!s[kind];
+    panel.ontoggle = () => {
+      if (panel.isConnected) s[kind] = panel.open;
+    };
+    const summary = element("summary");
+    summary.textContent = title;
+    panel.append(summary);
+    return panel;
+  }
+
+  function reminderActions(row, s) {
+    const actions = element("details");
+    actions.className = "ag-item-actions";
+    const summary = element("summary", "Opções");
+    summary.setAttribute("aria-label", "Opções de " + row.title);
+    const duplicate = actionButton("Duplicar", () => create(false, {
+      title: row.title, notes: row.notes || "", cliente_id: row.cliente_id, date: shift(1),
+    }));
+    const cancel = actionButton("Cancelar", () => {
+      if (cancel.dataset.armed) return change(row, "cancelled", true);
+      cancel.dataset.armed = "1";
+      cancel.textContent = "Confirmar cancelamento";
+      setTimeout(() => {
+        delete cancel.dataset.armed;
+        cancel.textContent = "Cancelar";
+      }, 5000);
+    });
+    duplicate.disabled = cancel.disabled = s.busy || s.phase !== "ready";
+    actions.append(summary, duplicate, cancel);
+    return actions;
+  }
+
+  function paint() {
+    if (!active()) return;
+    const s = current(), view = document.getElementById("v");
+    const renderAgenda = window.SocialMEI70?.agenda;
+    if (!view || !renderAgenda) return;
+    let hasPending = false;
+    try {
+      hasPending = !!localStorage.getItem(key());
+    } catch (_) {
+      s.phase = "error";
+      s.error =
+        "O navegador não permite preservar operações. Confira as permissões de armazenamento antes de salvar.";
     }
-    if (s.phase === "error" && s.items.length && s.view !== "week")
-      rem.append(element("p", "A lista exibida pode estar desatualizada. Consulte novamente antes de alterar."));
+    const live = s.items.filter((item) => item.status !== "cancelled");
+    const writable = canWrite() && !s.busy && s.phase === "ready";
+    const markup = element("template");
+    markup.innerHTML = renderAgenda({
+      items: live.map((row) => {
+        const date = new Date(row.scheduled_for);
+        return [null, hhmm(date), row.title, row.client_name, row.status === "done", localDate(date), row.notes];
+      }),
+      filter: s.filter,
+      view: s.view,
+      phase: s.phase,
+      writable,
+    });
+    const section = markup.content.firstElementChild;
+    const rem = section.querySelector(".ag-rem");
+    section.querySelectorAll("[data-a]").forEach((button) => {
+      const [action, arg] = button.dataset.a.split(":");
+      const item = action === "agok" ? live[Number(arg)] : null;
+      if (action === "agok" || action === "agnew") button.disabled = !writable;
+      if (action === "agv" || action === "agf") button.disabled = s.busy;
+      if (item && canWrite()) button.closest(".agi").querySelector(".cks").append(reminderActions(item, s));
+      button.onclick = (event) => {
+        event.stopPropagation();
+        if (s !== current()) return;
+        if (action === "agok" && item) {
+          change(item, item.status === "done" ? "pending" : "done");
+        } else if (action === "agnew") {
+          if (arg === "amanha") create(false, { title: "Retorno com cliente", date: shift(1) });
+          else if (arg === "cobranca") create(false, { title: "Cobrar pagamento pendente", date: shift(3) });
+          else create();
+        } else if (action === "agv") {
+          setView(s, arg);
+        } else if (action === "agf") {
+          s.filter = s.filter === arg ? "all" : arg;
+          if (s.view === "week") setView(s, "list");
+          else {
+            paint();
+            view.querySelector(s.filter === "all" ? `.ag-k[data-a="agf:${arg}"]` : ".ag-clr")?.focus();
+          }
+        }
+      };
+    });
+    if (s.view === "week") section.querySelector("#wk70")?.append(weekNode(s));
+    const notice = s.error || (s.phase === "loading" ? "Consultando a Agenda…" : s.message);
+    if (notice) {
+      const feedback = element("p", notice);
+      feedback.className = "ag-fb";
+      feedback.setAttribute("role", "status");
+      if (s.error) feedback.dataset.kind = "err";
+      rem.querySelector(".ag-ch").after(feedback);
+      if (s.phase === "error") feedback.after(actionButton("Consultar agenda", () => load(s)));
+      if (s.phase === "error" && live.length) feedback.append(" A lista pode estar desatualizada.");
+    }
     if (hasPending) {
-      const resume = element("button", "Retomar lembrete pendente");
-      resume.className = "btn o";
+      const resume = actionButton("Retomar lembrete pendente", () => create(true));
       resume.disabled = s.busy || !canWrite();
-      resume.onclick = () => create(true);
       rem.append(resume);
     }
     if (s.truncated) rem.append(element("p", "Exibindo até 500 lembretes. Reduza o período para consultar os demais."));
-    /* filtros de situação (só na lista) */
-    const counts = { all: live.length, today: kp.today, pending: kp.pend, late: kp.late, done: kp.done };
-    const chips = element("div");
-    chips.className = "ag-fl";
-    chips.setAttribute("role", "group");
-    chips.setAttribute("aria-label", "Filtrar lembretes por situação");
-    for (const [v, t] of FILTERS) {
-      const b = element("button", t + " · " + counts[v]);
-      b.type = "button";
-      b.className = "ag-fc";
-      b.dataset.f = v;
-      b.setAttribute("aria-pressed", String(s.filter === v));
-      b.onclick = () => {
-        s.filter = v;
-        paint();
-      };
-      chips.append(b);
-    }
-    chips.hidden = s.view === "week" || !live.length;
-    rem.append(chips);
-    const shown = live.filter((i) => s.filter === "all" || (s.filter === "late" ? isLate(i, now) : s.filter === "today" ? i.status === "pending" && localDate(new Date(i.scheduled_for)) === today : i.status === s.filter));
-    const list = element("div");
-    list.className = "ag-list";
-    if (s.phase === "loading" && !live.length) {
-      list.setAttribute("aria-hidden", "true");
-      for (let n = 0; n < 3; n++) {
-        const sk = element("div");
-        sk.className = "ag-sk";
-        list.append(sk);
-      }
-    }
-    let previous, group;
-    const rel = { [shift(-1)]: "Ontem", [shift(0)]: "Hoje", [shift(1)]: "Amanhã" };
-    for (const item of shown) {
-      const date = new Date(item.scheduled_for), day = localDate(date);
-      if (day !== previous) {
-        group = element("div");
-        group.className = "ag-day";
-        const h = element("h3", date.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }));
-        if (rel[day]) {
-          const tag = element("span", rel[day]);
-          tag.className = "ag-rel";
-          h.append(tag);
-        }
-        group.append(h);
-        list.append(group);
-        previous = day;
-      }
-      const line = element("div"), late = isLate(item, now);
-      line.className = "agi" + (item.status === "done" ? " done" : "") + (late ? " late" : "");
-      const done = element("button", item.status === "done" ? "✓" : "");
-      done.type = "button";
-      done.className = "ckb";
-      done.setAttribute("role", "checkbox");
-      done.setAttribute("aria-checked", String(item.status === "done"));
-      done.setAttribute("aria-label", "Marcar como feito: " + item.title);
-      done.disabled = s.busy || s.phase !== "ready" || !canWrite();
-      done.onclick = () => change(item, item.status === "done" ? "pending" : "done");
-      const details = element("div");
-      details.className = "cks";
-      const st = element("strong", item.title);
-      details.append(st);
-      if (late) {
-        const lt = element("span", "Atrasado");
-        lt.className = "ag-late";
-        details.append(lt);
-      }
-      if (item.client_name) {
-        const cl = element("p", "Cliente: " + item.client_name);
-        cl.className = "ag-meta";
-        details.append(cl);
-      }
-      if (item.notes) {
-        const nt = element("p", item.notes);
-        nt.className = "ag-meta";
-        details.append(nt);
-      }
-      const dup = element("button", "Duplicar");
-      dup.className = "btn o";
-      dup.type = "button";
-      dup.title = "Cria um novo lembrete com os mesmos dados. A API não permite editar um lembrete já salvo.";
-      dup.disabled = done.disabled;
-      dup.onclick = () => create(false, { title: item.title, notes: item.notes || "", cliente_id: item.cliente_id, date: shift(1) });
-      const cancel = element("button", "Cancelar");
-      cancel.className = "btn o";
-      cancel.type = "button";
-      cancel.disabled = done.disabled;
-      cancel.onclick = () => {
-        if (cancel.dataset.armed) return change(item, "cancelled", true);
-        cancel.dataset.armed = "1";
-        cancel.textContent = "Confirmar cancelamento";
-        cancel.classList.add("is-armed");
-        setTimeout(() => {
-          if (cancel.isConnected && cancel.dataset.armed) {
-            delete cancel.dataset.armed;
-            cancel.textContent = "Cancelar";
-            cancel.classList.remove("is-armed");
-          }
-        }, 5000);
-      };
-      line.append(done, element("time", hhmm(date)), details, dup, cancel);
-      group.append(line);
-    }
-    if (s.phase === "ready" && live.length && !shown.length) {
-      const e = element("div");
-      e.className = "ag-empty";
-      e.append(element("p", "Nenhum lembrete nesta situação."));
-      const all = element("button", "Ver todos");
-      all.type = "button";
-      all.className = "btn o";
-      all.onclick = () => {
-        s.filter = "all";
-        paint();
-      };
-      e.append(all);
-      list.append(e);
-    }
-    if (s.phase === "ready" && !live.length) {
-      const empty = element("div");
-      empty.className = "ag-empty";
-      const ic = element("span");
-      ic.className = "ag-ei";
-      ic.setAttribute("aria-hidden", "true");
-      ic.append(icon("M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"));
-      const t = element("p", "Nenhum lembrete neste período.");
-      t.className = "ag-et";
-      const hint = element("p", "Crie um lembrete ou amplie o período acima.");
-      hint.className = "ag-eh";
-      empty.append(ic, t, hint);
-      if (canWrite()) {
-        const e2 = element("button", "Novo lembrete");
-        e2.type = "button";
-        e2.className = "btn o";
-        e2.onclick = () => create();
-        empty.append(e2);
-      }
-      list.append(empty);
-    }
-    if (s.view === "week" && window.SocialMEIAgendaWeek) {
-      filters.hidden = true;
-      feedback.hidden = !(s.message && !s.error && s.phase === "ready");
-      list.hidden = true;
-      rem.append(weekNode(s));
-    }
-    rem.append(list);
-    section.append(rem);
+    if (!canWrite()) rem.append(element("p", "Seu acesso à Agenda é somente de leitura."));
+
+    const appointments = appointmentOrTools(s, "appointmentsOpen", "Agendamentos de serviços");
+    const slot = element("div");
+    slot.dataset.agendaAppointmentsSlot = "";
+    if (!window.SocialMEIAppointments) slot.append(element("p", "Consultando agendamentos…"));
+    appointments.append(slot);
+    const tools = appointmentOrTools(s, "toolsOpen", "Opções da Agenda");
+    const holder = element("div");
+    holder.dataset.agNexth = "true";
+    const next = nextNode(s);
+    if (next) holder.append(next);
+    tools.append(periodForm(s), holder);
+    if (canWrite()) tools.append(quickNode(s));
+    const hours = element("div");
+    hours.dataset.agendaHoursSlot = "";
+    section.append(appointments, tools, hours);
     view.replaceChildren(section);
     if (s.restore != null) {
-      const b = section.querySelectorAll(".wk-nav button")[s.restore];
-      if (b && !b.disabled) {
-        b.focus();
+      const button = section.querySelectorAll(".wk-nav button")[s.restore];
+      if (button && !button.disabled) {
+        button.focus();
         s.restore = null;
-      } else if (!b && s.phase !== "loading") s.restore = null;
+      } else if (!button && s.phase !== "loading") s.restore = null;
     }
     document.dispatchEvent(new Event("socialmei-agenda-painted"));
   }
@@ -938,16 +794,11 @@
     if (old && s.view === "week") old.replaceWith(weekNode(s));
   }
   function mount() {
-    if (!active()) return;
+    if (!active() || !window.SocialMEI70?.agenda) return;
     const s = current();
     paint();
     if (s.phase === "initial") load(s);
   }
-  const style = element("style");
-  style.textContent =
-    ".sm-agenda>p,.sm-agenda>form{margin:14px 0}.sm-agenda h1{font-size:30px}.sm-agenda h2{margin-top:22px}.sm-agenda .agi{gap:12px;flex-wrap:wrap}.sm-agenda .cks{min-width:0;overflow-wrap:anywhere}.sm-agenda button{min-height:44px}.sm-agenda label{min-width:140px}.sm-agenda input{font:inherit;max-width:100%}.sm-agenda .ckb{width:44px;height:44px;flex:none}" +
-    "@media(max-width:640px){.sm-agenda .agi{display:grid;grid-template-columns:44px minmax(0,1fr)}.sm-agenda .agi>time,.sm-agenda .cks,.sm-agenda .agi>.btn{grid-column:2}.sm-agenda .agi>.btn{justify-self:start}}";
-  document.head.append(style);
   const render = window.render;
   window.render = function (...args) {
     const result = render.apply(this, args);
@@ -958,6 +809,7 @@
     create();
     return false;
   };
+  document.addEventListener("socialmei-premium-agenda-ready", mount);
   document.addEventListener("socialmei-appointments-changed", () => refreshLive(false));
   document.addEventListener("socialmei-hours-changed", () => refreshLive(true));
   /* atalhos: N = novo lembrete (fora de campos e diálogos) */

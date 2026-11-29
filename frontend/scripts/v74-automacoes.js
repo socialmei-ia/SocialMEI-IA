@@ -6,6 +6,7 @@
   "use strict";
   /* o código principal do app roda depois deste arquivo ser lido: esperar o documento terminar de carregar */
   const start = () => {
+  if (window.SocialMEIAutomations) return;
   if (typeof automacoes !== "function" || typeof RT === "undefined" || typeof S === "undefined" || typeof A === "undefined") return;
   const BASE_N = 4;
   const BASE = JSON.parse(JSON.stringify(RT.slice(0, BASE_N)));
@@ -183,6 +184,5 @@ ${detail(k0)}</div></div>`;
   window.SocialMEIAutomations = { stateOf, sentence, KEY, scopeKey };
   if (/^#\/automacoes/.test(location.hash)) render();
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  document.addEventListener("socialmei-app-ready", start, { once: true });
 })();
