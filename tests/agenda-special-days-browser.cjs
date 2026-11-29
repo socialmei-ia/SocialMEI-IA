@@ -9,7 +9,7 @@ const { chromium } = require("playwright");
       const page = await browser.newPage({ viewport: { width, height: 800 } });
       const failures = [];
       page.on("pageerror", (error) => failures.push(error.message));
-      await page.setContent('<main id="v"><section data-appointments></section></main>');
+      await page.setContent('<main id="v"><section class="sm-agenda"><div data-agenda-hours-slot></div></section></main>');
       await page.evaluate(() => {
         location.hash = "#/agenda";
         window.SocialMEIV22 = {
