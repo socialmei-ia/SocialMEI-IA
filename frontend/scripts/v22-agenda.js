@@ -430,7 +430,7 @@
     if (resuming) form.querySelector("button[type=button]")?.focus();
   }
   /* ---------- v7.3 · peças da tela ---------- */
-  const FILTERS = [["all", "Todos"], ["pending", "Pendentes"], ["late", "Atrasados"], ["done", "Feitos"]];
+  const FILTERS = [["all", "Todos"], ["today", "Hoje"], ["pending", "Pendentes"], ["late", "Atrasados"], ["done", "Feitos"]];
   const isLate = (item, now) => item.status === "pending" && Date.parse(item.scheduled_for) < now;
   const icon = (d) => {
     const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
@@ -634,19 +634,25 @@
     if (s.phase === "ready" || live.length) {
       const k = element("div");
       k.className = "ag-kpis";
-      k.setAttribute("role", "list");
-      k.setAttribute("aria-label", "Resumo dos lembretes do período");
-      for (const [label, n, tone] of [
-        ["Hoje", kp.today, kp.today ? "on" : ""],
-        ["Atrasados", kp.late, kp.late ? "warn" : ""],
-        ["Pendentes no período", kp.pend, ""],
-        ["Feitos", kp.done, ""],
+      k.setAttribute("role", "group");
+      k.setAttribute("aria-label", "Resumo dos lembretes do período. Escolha um para filtrar a lista");
+      for (const [label, n, tone, f] of [
+        ["Hoje", kp.today, kp.today ? "on" : "", "today"],
+        ["Atrasados", kp.late, kp.late ? "warn" : "", "late"],
+        ["Pendentes no período", kp.pend, "", "pending"],
+        ["Feitos", kp.done, "", "done"],
       ]) {
-        const c = element("div");
+        const c = element("button");
+        c.type = "button";
         c.className = "ag-k";
         c.dataset.tone = tone;
-        c.setAttribute("role", "listitem");
+        c.setAttribute("aria-pressed", String(s.filter === f));
         c.append(element("span", label), element("b", n));
+        c.onclick = () => {
+          s.filter = s.filter === f ? "all" : f;
+          if (s.view === "week") setView(s, "list");
+          else paint();
+        };
         k.append(c);
       }
       section.append(k);
@@ -757,7 +763,7 @@
     }
     if (s.truncated) rem.append(element("p", "Exibindo até 500 lembretes. Reduza o período para consultar os demais."));
     /* filtros de situação (só na lista) */
-    const counts = { all: live.length, pending: kp.pend, late: kp.late, done: kp.done };
+    const counts = { all: live.length, today: kp.today, pending: kp.pend, late: kp.late, done: kp.done };
     const chips = element("div");
     chips.className = "ag-fl";
     chips.setAttribute("role", "group");
@@ -776,7 +782,7 @@
     }
     chips.hidden = s.view === "week" || !live.length;
     rem.append(chips);
-    const shown = live.filter((i) => s.filter === "all" || (s.filter === "late" ? isLate(i, now) : i.status === s.filter));
+    const shown = live.filter((i) => s.filter === "all" || (s.filter === "late" ? isLate(i, now) : s.filter === "today" ? i.status === "pending" && localDate(new Date(i.scheduled_for)) === today : i.status === s.filter));
     const list = element("div");
     list.className = "ag-list";
     if (s.phase === "loading" && !live.length) {

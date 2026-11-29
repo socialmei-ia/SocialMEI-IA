@@ -13,3 +13,14 @@ O gateway monta o diretório da release somente para leitura e mantém o mount d
 O driver `tools/publish-premium-v7911.py` valida o manifesto, congela as duas composições e ensaia os mounts em um contêiner sem rede externa. A publicação valida os arquivos servidos por HTTPS, a configuração, a saúde do banco e as identidades dos demais contêineres. O rollback restaura exclusivamente a composição anterior do gateway. O backup privado contém a árvore efetivamente servida e o inventário do contêiner.
 
 A regressão do ZIP e o teste autenticado podem ser executados separadamente. O teste autenticado usa uma conta autorizada e bloqueia escritas comerciais e automações externas. Requer `SOCIALMEI_TEST_ACCOUNT` com o caminho de um arquivo privado e usa `SOCIALMEI_PREMIUM_STAGE` quando deve servir os arquivos locais antes do corte.
+
+## Correção de paridade visual
+
+O ensaio `tests/premium-v7911-parity-browser.cjs` abre o ZIP local, o ZIP com sessão de leitura equivalente e o frontend integrado. Compara a estrutura e os estilos computados das rotas autenticadas e dos painéis incorporados em 390 e 1440 px, nos dois temas. O relatório privado guarda medidas e classes, sem conteúdo comercial. A execução direta cobre também as páginas HTML de entrada, administração, transferência e relatórios restritos. As permissões do professor são verificadas com uma sessão controlada.
+
+- A Agenda conectada voltou a usar os cartões e filtros interativos do ZIP, incluindo Hoje. As gravações continuam pelo contrato real da Agenda.
+- A Caixa voltou aos cinco filtros do ZIP e aos grupos por estado. As conversas reais mantêm leitura, fixação e adiamento no servidor. Ações extras ficam no menu Organizar conversas, com recuperação, arquivo e seleção em lote.
+- Início e Lia mostram a mesma classificação de conversas aguardando resposta. Oportunidades e Divulgação retomam os estilos dos painéis do ZIP. Os adaptadores de autenticação, CRM e publicação continuam no perfil correspondente.
+- Negócio mantém a estrutura dos cartões do MEI e DAS. O schema 046 mostra indisponibilidade em vez de valores de exemplo. Na candidata 8.0, os dados reais ocupam os mesmos componentes.
+
+Na republicação, o driver valida o mount da release anterior, o manifesto, o backup e o hash do `config.js`. O ensaio do gateway monta separadamente a anterior e a candidata. O rollback restaura o diretório e o Compose anteriores da Premium.

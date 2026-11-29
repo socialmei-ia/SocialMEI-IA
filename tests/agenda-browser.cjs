@@ -91,7 +91,10 @@ module.exports = async function (browser, origin) {
         await page.goto(origin + "/frontend/socialmei-app.html#/agenda");
         const createButton = page.locator(".sm-agenda .ag-head").getByRole("button", { name: "Novo lembrete", exact: true });
         await page.getByText("Agenda temporariamente indisponível.", { exact: true }).waitFor();
-        assert.equal(await page.evaluate(() => meiCard()), "", "Connected accounts omit demo tax figures");
+        const meiMarkup = await page.evaluate(() => meiCard());
+        assert.match(meiMarkup, /class="meic"/, "Connected accounts retain the MEI layout");
+        assert.doesNotMatch(meiMarkup, /R\$|valores de exemplo|data-a="meip"/, "No demo tax figures or local write");
+        assert.match(meiMarkup, /disabled>Marcar como pago/);
         assert(await createButton.isDisabled());
         await page.getByRole("button", { name: "Consultar agenda", exact: true }).click();
         await page.getByText("Nenhum lembrete neste período.", { exact: true }).waitFor();

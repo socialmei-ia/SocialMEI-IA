@@ -253,7 +253,7 @@
   const arr = (fn) => { const v = safe(fn, null); return Array.isArray(v) ? v : null; };
   const dataReady = () => MODE === "app" && !!appReady() && !document.getElementById("app")?.hidden;
   const pending = () => arr(() => pendV()) || arr(() => V.map((v, k) => [v, k]).filter(([v]) => v[5] !== "Pago"));
-  const unreadList = () => arr(() => C.filter(unread));
+  const unreadList = () => arr(() => C.filter(typeof attn === "function" ? attn : unread));
   const lowStock = () => arr(() => PR.filter((p) => p[9] !== "Serviço" && p[7] <= (typeof stMin === "function" ? stMin(p) : 3) && (p[7] > 0 || p[4])).sort((a, b) => a[7] - b[7]));
   const todayAgenda = () => arr(() => S.ag.filter((a) => a[0] === "Hoje" && !a[4]));
 
@@ -472,10 +472,10 @@
   }
   function statusInfo() {
     const a = Adapter ? Adapter.status(MODE) : { available: false, reason: "disabled" };
-    if (a.available) return { cls: "ai", text: "IA · " + a.label, tip: "Respostas de IA generativa são sugestões. Confira antes de agir." };
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return { cls: "off", text: "Sem internet · modo local", tip: "Sem conexão. Navegação, orientação e comandos continuam funcionando neste dispositivo." };
-    if (a.reason && a.reason !== "disabled") return { cls: "off", text: "IA indisponível · modo local", tip: "A IA não está disponível agora. Sigo com a assistência local." };
-    return { cls: "local", text: "Assistência local", tip: "IA generativa não conectada nesta versão. Navegação, orientação e comandos funcionam neste dispositivo." };
+    if (a.available) return { cls: "ai", text: "IA ativa", tip: "Respostas de IA generativa são sugestões. Confira antes de agir." };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return { cls: "off", text: "Sem internet", tip: "Sem conexão. Sigo no modo local. Navegação, orientação e comandos continuam funcionando neste dispositivo." };
+    if (a.reason && a.reason !== "disabled") return { cls: "off", text: "Modo local", tip: "A IA não está disponível agora. Sigo com a assistência local." };
+    return { cls: "local", text: "Local", tip: "IA generativa não conectada nesta versão. Navegação, orientação e comandos funcionam neste dispositivo." };
   }
   function renderStatus() {
     if (!badge) return;
@@ -734,8 +734,8 @@
         say([B.text(e.code === "timeout" ? "A IA demorou demais e não respondeu. Sigo com a assistência local." : "A IA não respondeu agora. Sigo com a assistência local.")]);
       }
     }
-    const acts = near.map(({ e }) => askBtn(e.title)).concat(MODE === "app" ? [goBtn("Abrir Ajuda", "/ajuda", { title: "Ajuda" })] : [act("Ver perguntas do site", () => goSection("perguntas"), { icon: "where" })]);
-    return say([B.text(MODE === "public" ? "Não encontrei isso nas informações públicas do site." : "Ainda não sei fazer isso sozinha. Minha assistência local cobre navegação, orientação e comandos."), ...(ad.available ? [] : [B.note("A IA generativa não está conectada nesta versão, por isso não improviso respostas.")]), ...(near.length ? [B.text("Quem sabe você quis dizer:")] : []), B.acts(acts)]);
+    const acts = near.map(({ e }) => askBtn(e.title)).concat(near.length ? [] : suggestions().slice(0, 2).map((s) => askBtn(s))).concat(MODE === "app" ? [goBtn("Abrir Ajuda", "/ajuda", { title: "Ajuda" })] : [act("Ver perguntas do site", () => goSection("perguntas"), { icon: "where" })]);
+    return say([B.text(MODE === "public" ? "Não encontrei isso nas informações públicas do site." : "Ainda não sei fazer isso por aqui. Posso levar você à tela certa, explicar o passo a passo ou abrir um formulário."), ...(ad.available ? [] : [B.note("A IA generativa não está conectada nesta versão, por isso não improviso respostas.")]), ...(near.length ? [B.text("Quem sabe você quis dizer:")] : []), B.acts(acts)]);
   }
   function greet() {
     const hr = new Date().getHours();

@@ -145,14 +145,24 @@ def freeze(folder, backup):
     service = candidate["services"][SERVICE]
     mounts = service["volumes"]
     require(all(isinstance(mount, dict) for mount in mounts), "Expected normalized mounts")
-    require(sum(mount["target"] == REPLACED_BIND for mount in mounts) == 1, "Expected active inbox mount")
-    require(not any(mount["target"] == ASSETS for mount in mounts), "Unexpected frontend mount")
-    service["volumes"] = [mount for mount in mounts if mount["target"] != REPLACED_BIND]
+    roots = [mount for mount in mounts if mount["target"] == ASSETS]
+    legacy = [mount for mount in mounts if mount["target"] == REPLACED_BIND]
+    if roots:
+        require(len(roots) == 1 and not legacy, "Ambiguous frontend mounts")
+        previous = Path(roots[0]["source"]).resolve(strict=True)
+        require(previous.name == "frontend" and previous.parent.parent == folder.parent
+                and previous.parent.name.startswith("premium7911-release.")
+                and roots[0].get("read_only") is True, "Unexpected previous frontend release")
+        require(previous != folder / "frontend", "Candidate already mounted")
+        artifact(previous.parent)
+    else:
+        require(len(legacy) == 1, "Expected either previous release or original inbox mount")
+    service["volumes"] = [mount for mount in mounts if mount["target"] not in {ASSETS, REPLACED_BIND}]
     service["volumes"].append({"type": "bind", "source": str(folder / "frontend"),
                                "target": ASSETS, "read_only": True})
     expected = copy.deepcopy(old)
     expected["mounts"] = sorted(
-        [mount for mount in old["mounts"] if mount[2] != REPLACED_BIND]
+        [mount for mount in old["mounts"] if mount[2] not in {ASSETS, REPLACED_BIND}]
         + [["bind", str(folder / "frontend"), ASSETS, False]]
     )
     paths = {role: folder / (role + ".compose.private.json") for role in ("candidate", "rollback")}
@@ -175,7 +185,8 @@ def freeze(folder, backup):
         "driver": digest(Path(__file__).read_bytes()),
     }
     rollback_mounts = [(source, destination) for kind, source, destination, writable in old["mounts"]
-                       if kind == "bind" and not writable and destination.startswith(ASSETS + "/")]
+                       if kind == "bind" and not writable
+                       and (destination == ASSETS or destination.startswith(ASSETS + "/"))]
     smoke_local(folder, old["image"], rollback_mounts, baseline, config_hash)
     smoke_local(folder, old["image"], [(str(folder / "frontend"), ASSETS),
                 (str(config_source), ASSETS + "/config.js")], files, config_hash)

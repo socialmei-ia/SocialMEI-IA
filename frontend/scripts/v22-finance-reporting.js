@@ -78,20 +78,32 @@
       view.querySelector("[data-mei-tracking]")
     )
       return;
+    const section = view.querySelector("[data-mei-layout]");
+    const income = section?.querySelector("[data-mei-income]");
+    const taxes = section?.querySelector("[data-mei-das]");
+    if (!income || !taxes) return;
     const owner = scope();
-    const section = el("section");
-    section.className = "pg";
     section.dataset.meiTracking = "";
-    const message = el("p", "Consultando faturamento registrado…");
+    const message = income.querySelector("p.m.sm");
+    message.textContent = "Consultando faturamento registrado…";
     message.setAttribute("role", "status");
-    section.append(el("h2", "Acompanhamento do MEI"), message);
-    view.append(section);
     const same = () => section.isConnected && owner === scope();
     const canEdit = () => ["owner", "admin"].includes(auth.current?.papel);
     async function load() {
       try {
         const report = await host.request("/reporting/mei");
         if (!same() || report.workspace_id !== auth.current.negocio.id) return;
+        income.querySelector(".meiv").textContent = money(report.estimate ?? report.system_sales);
+        const progress = income.querySelector(".mbar");
+        const ratio = Number(report.estimate) / Number(report.limit);
+        if (Number.isFinite(ratio) && Number(report.limit) > 0) {
+          const percent = Math.min(100, Math.max(0, Math.round(100 * ratio)));
+          progress.removeAttribute("aria-hidden");
+          progress.setAttribute("role", "progressbar");
+          progress.setAttribute("aria-label", "Quanto do limite anual já foi usado");
+          progress.setAttribute("aria-valuenow", percent);
+          progress.querySelector("i").style.width = percent + "%";
+        }
         message.textContent =
           "Ano-calendário " + report.year + " · vendas registradas: " + money(report.system_sales);
         const summary = el("div");
@@ -147,8 +159,8 @@
         das.rel = "noopener noreferrer";
         summary.append(das);
         if (canEdit()) summary.append(editor(report));
-        section.querySelector("[data-mei-summary]")?.remove();
-        section.append(summary);
+        income.querySelector("[data-mei-summary]")?.remove();
+        income.append(summary);
       } catch (error) {
         if (same()) message.textContent = error.message || "Acompanhamento do MEI indisponível.";
       }
@@ -220,7 +232,9 @@
       return panel;
     }
     load();
-    mountDas(section, same, canEdit);
+    taxes.querySelector(".mdas span").textContent = "Confira os registros manuais";
+    taxes.querySelector("button:disabled")?.remove();
+    mountDas(taxes, same, canEdit);
   }
 
   function mountDas(section, same, canEdit) {
