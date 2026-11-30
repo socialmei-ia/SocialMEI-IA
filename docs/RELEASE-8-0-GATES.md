@@ -18,10 +18,18 @@ Use os IDs base do manifesto congelado. Registre o SHA do Git, os IDs das imagen
 ## Gates para produção
 
 1. Confirmar em produção o aceite manual da Missão 07, o ledger, a saúde e os mounts efetivos.
-2. Validar backup fresco com restauração isolada. Verificar instalação limpa e atualização de 046 até 059 com as permissões do papel da API. Conferir a view de caixa, o histórico de estoque (incluindo a escrita do gatilho e o acesso à sequência) e a biblioteca privada de imagens.
+2. Validar backup fresco com restauração isolada. Verificar instalação limpa e atualização de 046 até 060 com as permissões do papel da API. Conferir a view de caixa, o histórico de estoque (incluindo a escrita do gatilho e o acesso à sequência) e a biblioteca privada de imagens.
 3. Aprovar separadamente as migrations, o corte de API e gateway e qualquer ativação externa. Revalidar CI, uso de memória, isolamento, idempotência e journaling.
 4. Ensaiar reversão de API e gateway juntos com os mounts equivalentes. Antes de aceitar escritas da candidata, usar as imagens e configurações congeladas se houver regressão. Após escritas de parcelas e recebíveis, congelar as operações afetadas e manter o ledger. A versão anterior desconhece os vínculos e poderia aceitar baixas conflitantes. Corrigir na versão compatível ou manter Financeiro e Vendas indisponíveis até a recuperação.
 5. Testar HTTPS, autenticação, troca de empresa e as jornadas abaixo. Testar provedores somente com contas autorizadas e aprovação do envio. Preservar WAHA e n8n durante o corte da aplicação.
+
+### Pré-corte 046 → 060
+
+Gere a lista de hashes com `python tools/prepare-8-0-migration.py manifest`. São 14 arquivos, de 047 a 060. Execute a consulta produzida por `python tools/prepare-8-0-migration.py sql` em transação somente leitura, pela conexão efetiva da API. Todos os indicadores devem ser verdadeiros. A consulta confirma o banco, o ledger completo da 046, as tabelas que ainda não devem existir e as precondições de valores e estoque. Em 29/11/2026, os oito indicadores passaram na base ativa.
+
+Para um corte futuro, fixe o SHA das 14 migrations, as imagens com `--login-p0` na API, os mounts e os papéis separados da versão antiga e da compatível. Em manutenção, drene escritores e filas, confirme o backup fresco e sua restauração isolada, aplique a cadeia sem tráfego e confira ledger, grants e invariantes. Faça smoke de HTTPS, login e isolamento antes de liberar escritas. O recibo do dump automático restaurado em 29/11 comprova a geração que foi ensaiada. Gere e restaure um backup fresco novamente na janela escolhida para a migração.
+
+Se houver falha antes de liberar escritas, preserve o ledger aplicado e só retorne aos componentes antigos que passaram no ensaio **sobre o schema 060**. Depois de liberar escritas, feche o tráfego e a credencial legada. Recupere com a versão compatível, incluindo os recibos de operações e o diário de envios. Confira saldo dos recebíveis e parcelas, estornos, estoque e isolamento antes de reabrir. Restauração integral é recuperação de desastre, com avaliação explícita dos dados posteriores ao dump.
 
 ## Roteiro do responsável e do professor
 
