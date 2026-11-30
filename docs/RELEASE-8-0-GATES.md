@@ -2,6 +2,16 @@
 
 A produção usa o backend da Missão 07 com schema 046 e o frontend Premium v7.9.11. A candidata precisa do aceite manual dessa versão, da homologação integrada e das autorizações de publicação. A execução local usa dados sintéticos e mantém os envios externos desativados.
 
+## Gate final de 30/11/2026
+
+- O dump automático das 08h18 de Fortaleza passou pela restauração isolada e comparação de 83 tabelas e 22 sequências. O timer permaneceu ativo. Na janela efetiva do corte, confira novamente a recência e a prova da geração selecionada.
+- O navegador autenticou e alternou Brilho e Bella na produção 046 em 36 combinações de rotas, larguras e temas. A candidata passou no navegador em Caixa/CRM e Financeiro com transporte controlado, incluindo alteração e remoção do vínculo, conflito de revisão e barreiras por papel e empresa.
+- A API, o menu privado e o worker de recuperação usam o mesmo login PostgreSQL efetivo na 046. Antes de aplicar 047–060, separe essas credenciais, identifique os demais consumidores, ensaie os grants das migrations para cada papel e congele os mounts. O rollback após novas escritas precisa recusar a credencial antiga, inclusive nas conexões já abertas, e permitir a recuperação compatível sem perda de serviço.
+- O [ensaio de separação de credenciais](RELEASE-8-0-ROLE-FENCE.md) preservou a parcela confirmada e desfez a transação antiga aberta no PostgreSQL 17 isolado. Repita o gate com os clientes e as ACLs efetivas antes do corte.
+- O timer ativo declara perfil `046`. A variante `060` passou em exportação TLS e restauração integral isolada. Fixe a imagem exportadora com o ledger completo e a configuração `approved_schema060_destination` na release. Antes de reabrir o tráfego após a migração, valide o primeiro ciclo com a configuração nova e a prova da restauração. Preserve os arquivos e recibos anteriores. O ensaio usou PostgreSQL sintético.
+- O gateway da 046 tem um bind de raiz que sobrepõe o frontend da imagem. A pré-validação precisa comprovar o perfil `candidate` servido com o `config.js` produtivo preservado. Confira os IDs disponíveis na AWS e ensaie o rollback com os artefatos efetivos. Preserve volumes, registros de idempotência e journals dos canais.
+- As pendências de cópia externa e alertas continuam em [Backup da base efetiva](BACKUP040-ACTIVATION.md). As ativações de [retenção do spool](WAHA-EDGE-RETENTION-PREFLIGHT.md) e [origem confiável de login](LOGIN-ORIGIN-046.md) têm procedimentos e gates próprios.
+
 ## Gateway após a Premium v7.9.11
 
 Na composição da 8.0, retire o bind de `/srv/frontend` da release Premium com perfil `schema046` para que o gateway exponha o perfil `candidate` incorporado à imagem. Preserve o mount pontual de `config.js` e os mounts privados do Caddy. Compare os hashes efetivamente servidos do HTML, do CSS base, do código nativo e dos adaptadores da 8.0 com o manifesto da candidata. Valide `window.SocialMEIVersion` e as funções condicionadas ao novo schema. A reversão deve usar a composição congelada da Premium, com o bind do perfil `schema046`.
@@ -68,7 +78,7 @@ A candidata ensaiada usa a API `sha256:e6c4c6fbce9b0d2f51684d48274ed8c589aa7638a
 
 O workflow `Repository checks` dispara por push em `main` ou por pull request para as branches-base listadas no arquivo. O push para a branch de consolidação, sem PR, não dispara essa CI. Os workflows manuais de deploy têm outra finalidade.
 
-Depois de confirmar orçamento do GitHub Actions, permissão e a base de revisão, abrir um PR em rascunho para uma base coberta pelo workflow e verificar a execução do SHA candidato. Revisar primeiro o diff acumulado, pois a branch contém a consolidação desde as missões anteriores. Disparos manuais de deploy ficam fora da validação. Conservar a evidência dos testes isolados até a confirmação da CI remota.
+O workflow `Release 8.0 candidate validation` roda no push da branch de consolidação, sem cache de Actions, sem upload de artefatos e sem deploy. Confirme a conclusão no SHA exato. A CI valida a instalação limpa e a atualização populada de 046 a 060, os contratos, o pacote público e o navegador. A homologação dos mounts e das imagens privadas exige ensaio próprio.
 
 ### Evidências desta continuação
 

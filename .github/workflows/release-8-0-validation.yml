@@ -1,0 +1,132 @@
+name: Release 8.0 candidate validation
+
+on:
+  push:
+    branches: [feat/production-consolidation-20261127]
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm test
+      - name: Package and verify the static frontend
+        run: |
+          node tools/package-public-demo.mjs
+          node tools/verify-public-demo.mjs test-results/public-demo "$GITHUB_SHA"
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: release-candidate-test-only
+          POSTGRES_DB: release_candidate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d release_candidate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:release-candidate-test-only@127.0.0.1:5432/release_candidate
+      PYTHONPATH: python-service
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r python-service/requirements.txt
+      - name: Install schema 060 and verify a populated 046 upgrade
+        run: |
+          python tools/prepare-8-0-migration.py manifest
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+
+          dsn = os.environ["TEST_DATABASE_URL"]
+          files = sorted(Path("database/migrations").glob("*.sql"))
+
+          def initialize(conn):
+              conn.execute("CREATE SCHEMA socialmei")
+              conn.execute(
+                  "CREATE TABLE socialmei.schema_migrations (version text PRIMARY KEY, "
+                  "applied_at timestamptz NOT NULL DEFAULT now())"
+              )
+
+          def apply(conn, selected):
+              for path in selected:
+                  with conn.transaction():
+                      conn.execute(path.read_text(encoding="utf-8"), prepare=False)
+                      conn.execute(
+                          "INSERT INTO socialmei.schema_migrations(version) VALUES (%s)", (path.name,)
+                      )
+
+          def verify(conn):
+              ledger = conn.execute(
+                  "SELECT version FROM socialmei.schema_migrations ORDER BY version"
+              ).fetchall()
+              assert ledger == [(path.name,) for path in files]
+              for table in ("crm_financeiro_liquidacoes", "stock_movements", "agenda_appointment_reminder_preferences"):
+                  assert conn.execute("SELECT to_regclass(%s)", ("socialmei." + table,)).fetchone()[0]
+
+          with psycopg.connect(dsn, autocommit=True) as conn:
+              conn.execute("CREATE DATABASE release_upgrade")
+              initialize(conn)
+              apply(conn, files)
+              verify(conn)
+
+          with psycopg.connect(dsn, dbname="release_upgrade", autocommit=True) as conn:
+              initialize(conn)
+              apply(conn, files[:46])
+              conn.execute("INSERT INTO socialmei.workspaces(slug, nome) VALUES ('preserved', 'Release fixture')")
+              apply(conn, files[46:])
+              verify(conn)
+              fixture = conn.execute("SELECT nome FROM socialmei.workspaces WHERE slug = 'preserved'").fetchone()
+              assert fixture == ("Release fixture",)
+          print("Clean schema 060 and synthetic 046 upgrade verified")
+          PY
+      - name: Business journeys, access boundaries and existing channel contracts
+        run: >-
+          python -m unittest
+          test_account_workspaces test_inbox_customer test_service_appointments test_channel_booking
+          test_channel_booking_flow test_instagram_booking_flow test_finance test_opportunities
+          test_stock_movements test_editorial_drafts test_instagram_inbound_media
+          test_operations_readiness test_instagram_status_unit
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install tools and Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Install PDF extraction for report tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+      - run: npm run test:browser

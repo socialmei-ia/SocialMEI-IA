@@ -46,7 +46,7 @@ def sha256_file(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def check_backup(directory, now, max_age):
+def check_backup(directory, now, max_age, *, schema=46):
     if directory.is_symlink() or not directory.is_dir():
         raise ValueError("backup_directory_unavailable")
     receipts = [(RECEIPT_NAME.fullmatch(path.name), path) for path in directory.iterdir()]
@@ -67,7 +67,7 @@ def check_backup(directory, now, max_age):
         or rec.get("metadata_verified_before_export") is not True
         or rec.get("archive_index_verified") is not True
         or rec.get("database") != EXPECTED_DATABASE
-        or rec.get("schema") != 46
+        or rec.get("schema") != schema
         or age < 0
         or checked_file(dump).st_size != rec.get("bytes")
         or sha256_file(dump) != rec.get("sha256")
@@ -81,7 +81,7 @@ def check_backup(directory, now, max_age):
         restore_verified = (
             proof.get("dump_sha256") == rec["sha256"]
             and proof.get("manifest_sha256") == rec["manifest_sha256"]
-            and proof.get("profile") == "046"
+            and proof.get("profile") == f"{schema:03d}"
             and proof.get("verification_mode") == "full_comparison"
             and proof.get("restoration_verified") is True
             and proof.get("source_contents_compared") is True
@@ -202,6 +202,7 @@ def check(name, run):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backup-directory", default=BACKUP_DIRECTORY, type=Path)
+    parser.add_argument("--backup-schema", type=int, choices=(46, 60), default=46)
     parser.add_argument("--max-backup-age", default=3 * 3600, type=int)
     parser.add_argument("--max-queue-age", default=300, type=int)
     parser.add_argument("--retention-days", default=7, type=int)
@@ -237,7 +238,9 @@ def main():
         "instagram": check("instagram", lambda: worker(IG_WORKER, "/run/socialmei/instagram-menu-state")),
         "account_recovery": check("account_recovery", lambda: worker(RECOVERY_WORKER)),
         "whatsapp_edge": check("whatsapp_edge", edge),
-        "backup": check("backup", lambda: check_backup(args.backup_directory, now, args.max_backup_age)),
+        "backup": check(
+            "backup", lambda: check_backup(args.backup_directory, now, args.max_backup_age, schema=args.backup_schema)
+        ),
         "disk": check("disk", lambda: check_disk(args.backup_directory)),
     }
     print(json.dumps(result, sort_keys=True))

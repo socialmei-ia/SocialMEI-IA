@@ -34,6 +34,9 @@ class Backup040Integration(unittest.TestCase):
     def test_schema047_consolidation_shared_snapshot_and_restore(self):
         self.roundtrip('047')
 
+    def test_schema060_tls_export_and_full_isolated_restore(self):
+        self.roundtrip('060', tls=True)
+
     def test_tls_required_source_exports_with_pinned_ca_and_full_restore(self):
         self.roundtrip('040', tls=True)
 

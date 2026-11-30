@@ -21,6 +21,7 @@ function browser(failBackend, nativeStatus = 200) {
   const requests = [];
   const styles = [];
   const redirects = [];
+  const events = [];
   const storage = { getItem() {}, setItem() {}, removeItem() {} };
   const window = {
     SocialMEIAuth: {
@@ -31,6 +32,9 @@ function browser(failBackend, nativeStatus = 200) {
     SocialMEIV22: { ready: Promise.resolve() },
   };
   const document = {
+    dispatchEvent(event) {
+      events.push(event.type);
+    },
     head: {
       appendChild(link) {
         styles.push(link.href);
@@ -57,6 +61,7 @@ function browser(failBackend, nativeStatus = 200) {
   const context = vm.createContext({
     window,
     document,
+    Event,
     Storage: function Storage() {},
     XMLHttpRequest: class {
       open(method, url, async) {
@@ -80,7 +85,7 @@ function browser(failBackend, nativeStatus = 200) {
     },
   });
   context.Storage.prototype = storage;
-  return { app, requests, styles, redirects, ready: vm.runInContext(source, context) };
+  return { app, requests, styles, redirects, events, ready: vm.runInContext(source, context) };
 }
 
 test("backend script outage exposes a visible accessible error instead of a hidden app", async () => {
@@ -91,6 +96,7 @@ test("backend script outage exposes a visible accessible error instead of a hidd
   assert.match(page.app.textContent, /Atualize a página/);
   assert.deepEqual(page.requests, ["scripts/v22-native.js", "scripts/v22-backend.js"]);
   assert.deepEqual(page.redirects, []);
+  assert.deepEqual(page.events, []);
 });
 
 test("a failed external native script blocks the backend and exposes the startup error", async () => {
@@ -99,6 +105,7 @@ test("a failed external native script blocks the backend and exposes the startup
   assert.equal(page.app.hidden, false);
   assert.equal(page.app.attributes.role, "alert");
   assert.deepEqual(page.requests, ["scripts/v22-native.js"]);
+  assert.deepEqual(page.events, []);
 });
 
 test("successful bootstrap keeps the backend-controlled app and loads existing integrations", async () => {
@@ -110,4 +117,5 @@ test("successful bootstrap keeps the backend-controlled app and loads existing i
   assert(page.requests.includes("scripts/v22-instagram.js"));
   assert.deepEqual(page.styles, ["styles/v22-client-details.css", "styles/connections-hub.css"]);
   assert.deepEqual(page.redirects, []);
+  assert.deepEqual(page.events, ["socialmei-app-ready"]);
 });

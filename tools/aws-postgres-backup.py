@@ -20,6 +20,7 @@ CURRENT_BACKUP_TARGETS = {
     '041': 'approved_schema041_destination',
     '046': 'approved_schema046_destination',
     '047': 'approved_schema047_destination',
+    '060': 'approved_schema060_destination',
 }
 
 
@@ -288,7 +289,7 @@ def consistent_export(config, folder, stamp):
     if json.loads(docker('image', 'inspect', image))[0]['Id'] != image:
         raise RuntimeError('consistent_export_image_mismatch')
     if config.get('export_container_admin') is True:
-        if (profile not in ('041', '046') or transport != 'tls_verify_full'
+        if (profile not in ('041', '046', '060') or transport != 'tls_verify_full'
                 or config.get('backup_target_approved') is not True
                 or config.get('current_production_backup') is not True
                 or config.get('admin_user') != 'relocation_admin'
@@ -361,7 +362,7 @@ def backup(config=None, *, with_manifest=False):
     folder.mkdir(mode=0o700, exist_ok=True)
     storage = client = None
     s3_config = ROOT / 's3-backup.private.json'
-    if s3_config.exists() and config.get('schema') in {'046', '047'}:
+    if s3_config.exists() and config.get('schema') in {'046', '047', '060'}:
         raise RuntimeError('external_backup_profile_not_reviewed')
     if s3_config.exists():
         import boto3

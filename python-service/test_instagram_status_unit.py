@@ -18,4 +18,4 @@ class StatusTests(unittest.TestCase):
                 return SimpleNamespace(fetchone=lambda:value)
         request=SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(instagram_runtime=None)))
         with patch.object(publishing,'actor',return_value=({'id':1,'workspace_id':2},'a'*64)), patch.object(publishing,'connect',return_value=Connection()), patch.object(publishing,'permitted',return_value=False):
-            self.assertEqual(publishing.status(request),{'available':False,'connected':False,'format':'local_image_or_public_url','upload_available':False})
+            self.assertEqual(publishing.status(request),{'available':False,'connected':False,'format':'local_image_or_public_url','upload_available':False,'schedule_available':False})
