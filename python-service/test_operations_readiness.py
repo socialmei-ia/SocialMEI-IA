@@ -49,10 +49,26 @@ class DiagnosticsTests(unittest.TestCase):
         body = result.json()
         self.assertEqual(body["release_sha"], "a" * 40)
         self.assertEqual(body["database"]["status"], "ready")
-        self.assertEqual(body["database"]["expected_migrations"], 40)
+        self.assertEqual(body["database"]["expected_migrations"], 60)
         self.assertEqual(body["providers"]["n8n"], "not_verified")
         self.assertNotIn("secret-do-not-expose", result.text)
         self.assertEqual(result.headers["cache-control"], "no-store")
+
+    def test_missing_060_ledger_entry_is_reported(self):
+        import psycopg
+
+        migration = "060_appointment_reminder_preferences.sql"
+        with psycopg.connect(accounts.DB) as conn:
+            conn.execute("DELETE FROM socialmei.schema_migrations WHERE version = %s", (migration,))
+        try:
+            response = self.admin_client.get("/api/v1/admin/diagnostics")
+            self.assertEqual(response.status_code, 200)
+            database = response.json()["database"]
+            self.assertEqual(database["status"], "schema_incomplete")
+            self.assertEqual(database["missing_migrations"], [60])
+        finally:
+            with psycopg.connect(accounts.DB) as conn:
+                conn.execute("INSERT INTO socialmei.schema_migrations(version) VALUES (%s)", (migration,))
 
     def test_missing_035_and_040_tables_never_report_ready(self):
         import psycopg

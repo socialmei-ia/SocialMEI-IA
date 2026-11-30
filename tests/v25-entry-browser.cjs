@@ -26,17 +26,15 @@ module.exports = async function (browser, origin) {
       });
       try {
         await page.goto(origin + "/frontend/entrada.html");
-        const combo = page.locator(".rs-b");
-        await combo.waitFor();
-        await combo.focus();
+        const tabs = page.getByRole("tablist", { name: "Áreas do negócio" });
+        const inboxTab = tabs.getByRole("tab", { name: /Caixa Unificada/ });
+        const clientTab = tabs.getByRole("tab", { name: /Clientes/ });
+        await inboxTab.focus();
         await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("Enter");
-        assert.equal(await combo.getAttribute("aria-expanded"), "false");
-        assert.equal(
-          await combo.locator(".rs-v").innerText(),
-          await page.locator("#ramo option:checked").innerText(),
-        );
+        assert.equal(await inboxTab.getAttribute("aria-selected"), "false");
+        assert.equal(await clientTab.getAttribute("aria-selected"), "true");
+        assert(await page.locator("#pvp-clientes").isVisible());
+        assert(await clientTab.evaluate((element) => element === document.activeElement));
         for (const route of ["", "entrar", "recuperar"]) {
           await page.goto(origin + "/frontend/entrada.html#/" + route);
           await page.evaluate(() => document.fonts.ready);
@@ -61,6 +59,6 @@ module.exports = async function (browser, origin) {
       }
     }
   console.log(
-    "V25 entry: original selector, keyboard, landing/login/recovery at 3 widths and 2 themes passed.",
+    "Premium entry: preview tabs, keyboard, landing/login/recovery at 3 widths and 2 themes passed.",
   );
 };

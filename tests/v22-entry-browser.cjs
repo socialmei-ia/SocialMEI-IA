@@ -108,10 +108,10 @@ module.exports = async function v22EntryFlow(browser, origin) {
     if (mode === "register") {
       assert.equal(await page.locator("#panC > .pxb, #panE > .pxb").count(), 0);
       assert.equal(await page.locator("#panC .chk span.m").count(), 0);
-      assert.match(await page.locator(".hero-top .badge").innerText(), /negócio/i);
-      assert.doesNotMatch(
-        await page.locator(".steps .step").first().locator("p").textContent(),
-        /nada é enviado/i,
+      assert.match(await page.locator("#h-hero").innerText(), /negócio/i);
+      assert.match(
+        await page.locator("#como .step").first().locator("p").textContent(),
+        /armazenados no SocialMEI/i,
       );
       assert.match(
         await page

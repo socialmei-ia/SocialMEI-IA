@@ -80,9 +80,9 @@ module.exports = async function (browser, origin) {
       assert.equal(writes[0].categoria, "Roupas");
       assert.equal(writes[0].descricao, "Tecido fictício");
       await page.reload();
-      await page.locator("tr[data-a='prod:0']").waitFor();
-      await page.locator("tr[data-a='prod:0']").click();
-      await page.getByRole("button", { name: "Editar produto", exact: true }).click();
+      await page.locator("[role=listitem][data-a='prod:0']").waitFor();
+      await page.locator("[role=listitem][data-a='prod:0']").click();
+      await page.locator('button[data-a="edit:prod"]').click();
       assert.equal(await page.locator("#f_c").inputValue(), "Roupas");
       assert.equal(await page.locator("#f_d").inputValue(), "Tecido fictício");
       await page.locator("#f_c").fill("Moda");
@@ -91,9 +91,9 @@ module.exports = async function (browser, origin) {
       await page.locator("dialog button[type=submit]").click();
       await page.locator("dialog").waitFor({ state: "hidden" });
       await page.reload();
-      await page.locator("tr[data-a='prod:0']").waitFor();
-      await page.locator("tr[data-a='prod:0']").click();
-      await page.getByRole("button", { name: "Editar produto", exact: true }).click();
+      await page.locator("[role=listitem][data-a='prod:0']").waitFor();
+      await page.locator("[role=listitem][data-a='prod:0']").click();
+      await page.locator('button[data-a="edit:prod"]').click();
       assert.equal(await page.locator("#f_c").inputValue(), "Moda");
       assert.equal(await page.locator("#f_d").inputValue(), "");
       assert.equal(await page.locator("#f_a").isChecked(), false);
@@ -104,8 +104,8 @@ module.exports = async function (browser, origin) {
         { ...products[0], tipo: "Serviço", estoque: null, minimo: null, duracao_minutos: 45 },
       ];
       await page.reload();
-      await page.locator("tr[data-a='prod:0']").click();
-      await page.getByRole("button", { name: "Editar produto", exact: true }).click();
+      await page.locator("[role=listitem][data-a='prod:0']").click();
+      await page.locator('button[data-a="edit:prod"]').click();
       await page.locator("#f_t").selectOption("Produto");
       await page.locator("#f_e").fill("5");
       await page.locator("dialog button[type=submit]").click();

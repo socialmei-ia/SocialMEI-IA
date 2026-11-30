@@ -6,8 +6,21 @@ window.V22Frame = (() => {
     parentAuth = window.parent !== window ? window.parent.SocialMEIAuth : null;
     remote = !!parentAuth?.remote;
   } catch {}
+  const frameIdentity = parentAuth?.current;
+  function inScope() {
+    const current = parentAuth?.current;
+    return (
+      !!current &&
+      current.usuario.id === frameIdentity?.usuario.id &&
+      current.negocio.id === frameIdentity?.negocio.id &&
+      current.papel === frameIdentity?.papel
+    );
+  }
+  function requireScope() {
+    if (!inScope()) throw Error("A sessão ou o negócio mudou. Abra as oportunidades novamente.");
+  }
   if (remote) {
-    const user = parentAuth.current;
+    const user = frameIdentity;
     if (!user) {
       document.documentElement.hidden = true;
       throw Error("Sessão ausente.");
@@ -65,7 +78,9 @@ window.V22Frame = (() => {
       : null;
   async function load() {
     host = await parentReady();
+    requireScope();
     const result = await host.request("/opportunities");
+    requireScope();
     rows = new Map(result.items.map((row) => [row.id, row]));
     return result.items.map(project);
   }
@@ -85,7 +100,9 @@ window.V22Frame = (() => {
     saleId: row.sale_id,
   });
   async function history(id) {
+    requireScope();
     const result = await host.request("/opportunities/" + id + "/history");
+    requireScope();
     return result.items
       .slice()
       .reverse()
@@ -103,6 +120,7 @@ window.V22Frame = (() => {
   }
 
   async function persist(before, after) {
+    requireScope();
     const changed = after.filter(
       (row) => JSON.stringify(row) !== JSON.stringify(before.find((old) => old.id === row.id)),
     );
@@ -148,10 +166,12 @@ window.V22Frame = (() => {
       }
     }
     const result = await host.write(path, method, payload, true);
+    requireScope();
     rows.set(result.id, result);
     return [...rows.values()].map(project);
   }
   async function convert(id, sale) {
+    requireScope();
     const previous = rows.get(id);
     if (!previous || previous.outcome !== "open" || previous.sale_id)
       throw new Error("Atualize a oportunidade antes de registrar a venda.");
@@ -164,6 +184,7 @@ window.V22Frame = (() => {
       },
       true,
     );
+    requireScope();
     rows.set(result.id, result);
     // The receipt is committed even if a subsequent read fails.
     host.refresh().catch(() => {});
@@ -172,8 +193,11 @@ window.V22Frame = (() => {
   return {
     remote,
     convert,
+    get inScope() {
+      return inScope();
+    },
     get canWrite() {
-      return remote && ["owner", "admin", "member"].includes(parentAuth.current?.papel);
+      return inScope() && ["owner", "admin", "member"].includes(parentAuth.current.papel);
     },
     parentReady,
     load,
@@ -186,7 +210,7 @@ window.V22Frame = (() => {
       return mediaManifest;
     },
     get clients() {
-      return host?.clients || [];
+      return inScope() ? host?.clients || [] : [];
     },
   };
 })();

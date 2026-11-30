@@ -42,6 +42,7 @@ module.exports = async function (browser, origin) {
       await page.waitForFunction(() => window.SocialMEIv76 && window.SocialMEILia);
       const data = await page.evaluate(async () => {
         const daily = window.SocialMEIv76;
+        await window.SocialMEIV22.ready;
         const schedule = await daily.readAgenda();
         return { phase: schedule.phase, titles: schedule.rows.map(({ a }) => a[2]),
           tasks: daily.collect().map(({ title, detail }) => ({ title, detail })), pulse: daily.ui.pulse() };

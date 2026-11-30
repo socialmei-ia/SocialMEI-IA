@@ -317,8 +317,44 @@ function isDue(o){return o.r==="open"&&(o.f?o.f<=now():now()-o.u>3*DAY)}
 function toast(m,e,un){var d=document.createElement("div");d.className="t"+(e?" e":"");var s=document.createElement("span");s.textContent=m;d.appendChild(s);
  if(un){var b=document.createElement("button");b.className="link";b.textContent="Desfazer";b.onclick=function(){un();d.remove()};d.appendChild(b)}
  $("toast").appendChild(d);setTimeout(function(){d.remove()},un?5500:3200)}
-var writing=false;
-async function mut(fn,msg){if(writing)return false;var snap=JSON.stringify(S.items);fn();if(V22Frame.remote){writing=true;try{S.items=await V22Frame.persist(JSON.parse(snap),S.items);if(S.nw)S.nw=V22Frame.lastId;render();var saved=JSON.stringify(S.items),prior=JSON.parse(snap);toast(msg,0,prior.length===S.items.length?async function(){try{var next=JSON.parse(snap);next.forEach(function(row){var current=S.items.find(function(x){return x.id===row.id});if(current&&current.r!==row.r&&row.r==='open')row.h.push({t:now(),s:'Oportunidade reaberta — Desfazer alteração anterior solicitado pelo empreendedor.'})});S.items=await V22Frame.persist(JSON.parse(saved),next);render();toast('Ação desfeita no negócio.')}catch(e){toast(e.message,true)}}:null)}catch(e){S.items=JSON.parse(snap);render();toast(e.message,true);return false}finally{writing=false}return true}save();render();toast(msg,0,function(){S.items=JSON.parse(snap);save();render();toast("Ação desfeita.")})}
+let writing = false;
+let loading = false;
+let loadProblem = false;
+function loadState() {
+  const refresh = $("refresh");
+  refresh.disabled = loading || writing;
+  refresh.classList.toggle("busy", loading);
+  refresh.querySelector("span").textContent = loading ? "Atualizando…" : "Atualizar oportunidades";
+  $("list").setAttribute("aria-busy", String(loading));
+  const blocked = V22Frame.remote && (loading || writing || loadProblem || !V22Frame.canWrite);
+  document.querySelectorAll('#form input, #form select, #form textarea, #form button[type="submit"]').forEach((control) => {
+    control.disabled = blocked;
+  });
+  if (loading) $("sum").textContent = "Carregando oportunidades deste negócio…";
+  else if (loadProblem) $("sum").textContent = "Consulta indisponível. Tente atualizar novamente.";
+}
+function changeBlocked() {
+  if (loadProblem) toast("Atualize as oportunidades antes de alterar os dados deste negócio.", true);
+  return loading || writing || (V22Frame.remote && (loadProblem || !V22Frame.canWrite));
+}
+async function reloadRemote() {
+  if (loading || writing) return;
+  loading = true;
+  loadProblem = false;
+  render();
+  try {
+    S.items = await V22Frame.load();
+    CL = V22Frame.clients.map((client) => client.nome);
+    fillClients($("client").value);
+  } catch (error) {
+    loadProblem = true;
+    toast(error.message, true);
+  } finally {
+    loading = false;
+    render();
+  }
+}
+async function mut(fn,msg){if(changeBlocked())return false;var snap=JSON.stringify(S.items);fn();if(V22Frame.remote){writing=true;loadState();try{S.items=await V22Frame.persist(JSON.parse(snap),S.items);if(S.nw)S.nw=V22Frame.lastId;render();var saved=JSON.stringify(S.items),prior=JSON.parse(snap);toast(msg,0,prior.length===S.items.length?async function(){if(changeBlocked())return;writing=true;loadState();try{var next=JSON.parse(snap);next.forEach(function(row){var current=S.items.find(function(x){return x.id===row.id});if(current&&current.r!==row.r&&row.r==='open')row.h.push({t:now(),s:'Oportunidade reaberta — Desfazer alteração anterior solicitado pelo empreendedor.'})});S.items=await V22Frame.persist(JSON.parse(saved),next);render();toast('Ação desfeita no negócio.')}catch(e){toast(e.message,true)}finally{writing=false;loadState()}}:null)}catch(e){S.items=JSON.parse(snap);render();toast(e.message,true);return false}finally{writing=false;loadState()}return true}save();render();toast(msg,0,function(){S.items=JSON.parse(snap);save();render();toast("Ação desfeita.")})}
 function op(k){return S.items.filter(function(o){return o.r==="open"&&(!k||o.i===k)})}
 function cnt(k){return k==="open"?op().length:(k==="won"||k==="lost")?S.items.filter(function(o){return o.r===k}).length:op(k).length}
 function sum(a){return a.reduce(function(s,o){return s+o.v},0)}
@@ -342,8 +378,8 @@ function kpi(d,v){var s=function(i,t){var e=$(i);if(e&&e.textContent!==String(t)
 function today(){var d=S.items.filter(isDue).sort(function(a,b){return IL[b.i][1]-IL[a.i][1]}),el=$("today");el.hidden=!d.length||S.v!=="list";if(!d.length)return;
  $("tlist").innerHTML=d.map(function(o){return '<div class="tr" data-id="'+o.id+'"><div><b>'+esc(o.c)+'</b> <span class="mut">· '+esc(o.w)+(o.v?" · "+BRL.format(o.v):"")+'</span><div class="why">'+(o.f?"Retorno combinado: "+rel(o.f):"Sem atualização "+(off(o.u)===0?"hoje":rel(o.u)))+' · '+IL[o.i][0]+'</div></div><div class="ta"><button class="btn sm pri" data-act="tc">Registrei contato</button><button class="btn sm" data-act="fu" data-d="1">+1 dia</button><button class="btn sm" data-act="fu" data-d="3">+3 dias</button><button class="btn sm" data-act="open">Abrir</button></div></div>'}).join("")}
 var EM={open:["Nenhuma oportunidade em andamento","Comece registrando um interesse no formulário.","Criar oportunidade"],analysis:["Nada em análise","Nenhuma negociação aberta está classificada como Em análise."],cold:["Nenhuma oportunidade Fria","Nenhuma negociação aberta está classificada como Frio."],warm:["Nenhuma oportunidade Morna","Nenhuma negociação aberta está classificada como Morno."],hot:["Nenhuma oportunidade Quente","Nenhuma negociação aberta está classificada como Quente."],won:["Nenhuma venda realizada","Ainda não há oportunidades encerradas como Venda realizada."],lost:["Nada encerrado sem avanço","Não há registros marcados como Não avançou."]};
-function emp(){var t=S.q?["Nada encontrado","Nenhum registro corresponde à busca neste filtro."]:(S.g&&S.f!=="won"&&S.f!=="lost")?["Nada neste atalho","Nenhuma oportunidade deste filtro precisa de atenção agora."]:EM[S.f];
- var cta=S.q?'<button class="btn pri" data-act="newq">Criar oportunidade para “'+esc(S.q.trim().slice(0,40))+'”</button> <button class="btn" data-act="clrq">Limpar busca</button>':S.g?'<button class="btn pri" data-act="g" data-g="">Limpar atalho</button>':(t[2]?'<button class="btn pri" data-act="focus">'+t[2]+'</button>':"");
+function emp(){var t=loading?["Carregando oportunidades","Aguarde a consulta deste negócio."]:loadProblem?["Consulta indisponível","Tente atualizar as oportunidades novamente."]:S.q?["Nada encontrado","Nenhum registro corresponde à busca neste filtro."]:(S.g&&S.f!=="won"&&S.f!=="lost")?["Nada neste atalho","Nenhuma oportunidade deste filtro precisa de atenção agora."]:EM[S.f];
+ var cta=(loading||loadProblem)?"":S.q?'<button class="btn pri" data-act="newq">Criar oportunidade para “'+esc(S.q.trim().slice(0,40))+'”</button> <button class="btn" data-act="clrq">Limpar busca</button>':S.g?'<button class="btn pri" data-act="g" data-g="">Limpar atalho</button>':(t[2]?'<button class="btn pri" data-act="focus">'+t[2]+'</button>':"");
  return '<div class="empty"><svg class="fold" viewBox="0 0 96 96" fill="none" stroke="#5b8cff" aria-hidden="true"><path d="M10 30h26l6 8h44v38H10z" fill="rgba(47,107,255,.14)"/><path d="M10 30v-8h24l6 8"/><circle cx="58" cy="58" r="12" fill="rgba(5,11,27,.45)"/><path d="m67 67 9 9M72 16l4-6M80 24l7-3"/></svg><h4>'+t[0]+'</h4><p>'+t[1]+'<br>Mostrando até 100 oportunidades recentes deste negócio.<br>Fechar uma oportunidade não altera pagamentos nem estoque.</p>'+cta+'</div>'}
 function row(o){var x=!!S.x[o.id],po=o.r==="open",ik=IL[o.i];
  var ini=nm(o).split(/\s+/).slice(0,2).map(function(p){return p[0]}).join("").toUpperCase();
@@ -371,10 +407,12 @@ function board(){var a=document.activeElement,fid=a&&a.classList&&a.classList.co
  $("board").innerHTML=IK.map(function(k){var l=op(k).sort(function(x,y){return y.v-x.v});return '<div class="bz z-'+k+'" data-zone="'+k+'"><div class="bh">'+ic(k)+'<b>'+IL[k][0]+'</b><span class="n">'+l.length+'</span></div><div class="bay">'+l.map(function(o){var z=Math.round(44+Math.sqrt(o.v||0)*.9);return '<button class="tk'+(isDue(o)?" due":"")+'" data-id="'+o.id+'" style="width:'+z+'px;height:'+z+'px" aria-label="'+esc(nm(o))+", "+esc(o.w)+", "+IL[k][0]+(o.v?", "+BRL.format(o.v):"")+(isDue(o)?", pede retorno":"")+'. Setas esquerda e direita mudam o interesse." title="'+esc(nm(o))+(o.v?" · "+BRL.format(o.v):"")+'">'+esc(ini(o))+'</button>'}).join("")+(l.length?"":'<span class="mut">Nenhuma</span>')+'</div></div>'}).join("");
  if(fid){var t=document.querySelector('.tk[data-id="'+fid+'"]');if(t)t.focus({preventScroll:true})}}
 function setInt(o,k){mut(function(){o.i=k;o.u=now();o.h.push({t:o.u,s:"Interesse alterado para "+IL[k][0]})},nm(o)+": "+IL[k][0]+".")}
-function render(){var pr=rects();var l=filt();$("list").innerHTML=l.length?l.map(row).join(""):emp();$("cols").hidden=!l.length;
+function render(){
+ if(V22Frame.remote && V22Frame.inScope === false){S.items=[];CL=[];fillClients()}
+ var pr=rects();var l=filt();$("list").innerHTML=l.length?l.map(row).join(""):emp();$("cols").hidden=!l.length;
  $("lt").hidden=!l.length;$("lt").textContent=l.length+(l.length===1?" oportunidade":" oportunidades")+(sum(l)?" · "+BRL.format(sum(l)):"");
  board();flip(pr);week();var o=S.sel&&S.items.find(function(r){return r.id===S.sel});if(S.sel&&!o)S.sel=null;$("sel").hidden=!o;if(o)$("sn").textContent=nm(o)+" selecionado(a). Toque em um dia para mover.";
- S.nw=null;upd();today()}
+ S.nw=null;upd();today();loadState()}
 function view(v){S.v=v;S.sel=null;var s=document.querySelector(".views");s.style.setProperty("--k",{list:0,board:1,week:2}[v]);s.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.v===v)});$("vl").hidden=v!=="list";$("vb").hidden=v!=="board";$("vw").hidden=v!=="week";render()}
 function moveTo(o,col){var f=col==="none"?null:+col===0?now():sd(now())+(+col)*DAY+9*36e5;mut(function(){o.f=f;o.u=now();o.h.push({t:o.u,s:f?"Retorno movido para "+rel(f)+" ("+new Date(f).toLocaleDateString("pt-BR")+")":"Retorno removido"})},f?nm(o)+": retorno "+rel(f)+".":"Retorno removido.")}
 function setErr(i,f,m){$(f).className="f"+(m?" err":"");$(i).textContent=m||""}
@@ -436,6 +474,7 @@ document.addEventListener("click",async function(e){
  else if(a==="reopen"){var j=$("j"+id).value.trim();if(!j){toast("Escreva uma justificativa para reabrir.",true);$("j"+id).focus();return}mut(function(){o.r="open";o.u=now();o.h.push({t:o.u,s:"Oportunidade reaberta — "+j})},"Negociação reaberta.")}});
 
 async function convertSale(o) {
+ if(changeBlocked())return;
  const host=await V22Frame.parentReady(), identity=host.identity;
  const same=()=>host.identity?.usuario.id===identity?.usuario.id&&host.identity?.negocio.id===identity?.negocio.id;
  if(!V22Frame.canWrite||!same()||document.getElementById("sm-convert-sale"))return;
@@ -468,10 +507,11 @@ async function convertSale(o) {
  choice.addEventListener("change",()=>{form.elements.price.value=choice.selectedOptions[0]?.dataset.price||""});
  form.addEventListener("submit",async event=>{
   event.preventDefault();
-  if(button.disabled||writing||!same())return;
+  if(button.disabled||changeBlocked()||!same())return;
   const data=new FormData(form);
   button.disabled=true;
   writing=true;
+  loadState();
   try {
    const items=await V22Frame.convert(o.id,{
     produto_id:Number(data.get("item")),quantidade:Number(data.get("qty")),preco:data.get("price"),
@@ -483,7 +523,7 @@ async function convertSale(o) {
    render();
    toast("Venda registrada com pagamento pendente.");
   }catch(error){if(same()&&box.open)status.textContent=error.message}
-  finally{writing=false;button.disabled=false}
+  finally{writing=false;button.disabled=false;loadState()}
  });
 }
 
@@ -513,7 +553,7 @@ wk.addEventListener("dragleave",function(e){var c=e.target.closest(".dc");if(c&&
 wk.addEventListener("drop",function(e){var c=e.target.closest(".dc");if(!c||c.dataset.col==="late")return;e.preventDefault();var o=S.items.find(function(r){return r.id===e.dataTransfer.getData("text/plain")});if(o&&colOf(o)!==c.dataset.col)moveTo(o,c.dataset.col);else render()});
 document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("cp").hidden?cpO():cpC();return}
  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||!$("cp").hidden)return;if(e.key==="/"){e.preventDefault();view("list");$("q").focus()}else if(e.key==="n"||e.key==="N"){e.preventDefault();$("client").focus()}});
-$("refresh").addEventListener("click",function(){var b=$("refresh");if(b.disabled)return;b.disabled=true;b.classList.add("busy");b.querySelector("span").textContent="Atualizando…";
+$("refresh").addEventListener("click",function(){var b=$("refresh");if(b.disabled)return;if(V22Frame.remote){reloadRemote();return}b.disabled=true;b.classList.add("busy");b.querySelector("span").textContent="Atualizando…";
  setTimeout(function(){var d=load(KEY);if(d)S.items=d;render();b.disabled=false;b.classList.remove("busy");b.querySelector("span").textContent="Atualizar oportunidades";toast("Lista atualizada com os dados salvos neste navegador.")},450)});
 $("reset").addEventListener("click",function(){if(V22Frame.remote){toast("Dados fictícios não substituem os dados do negócio.",true);return}if(confirm("Restaurar os dados fictícios? Os registros deste navegador serão substituídos.")){S.items=seed();S.x={};S.f="open";S.sel=null;save();render();toast("Dados fictícios restaurados.")}});
 function theme(t){document.documentElement.dataset.theme=t;$("theme").setAttribute("aria-pressed",t==="light");try{localStorage.setItem(TK,t)}catch(e){}}
@@ -527,7 +567,6 @@ var t0;try{t0=localStorage.getItem(TK)}catch(e){}
 theme(t0||(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"));
 
 
-if(V22Frame.remote){try{S.items=await V22Frame.load();CL=V22Frame.clients.map(c=>c.nome)}catch(e){CL=[];S.items=[];toast(e.message,true)}}
 function fillClients(keep){var sel=$("client"),ph='<option value="">'+(V22Frame.remote?'Selecione um cliente cadastrado':'Selecione um cliente fictício')+'</option>';if(V22Frame.remote){var cs=V22Frame.clients,cnt={};cs.forEach(function(c){cnt[c.nome]=(cnt[c.nome]||0)+1});sel.innerHTML=ph+cs.map(function(c){var dup=cnt[c.nome]>1;return '<option value="'+esc(String(c.id))+'" data-n="'+esc(c.nome)+'">'+esc(c.nome)+(dup?' · '+esc(c.email||('cadastro '+c.id)):'')+'</option>'}).join("")}else sel.innerHTML=ph+CL.map(function(c){return '<option>'+esc(c)+'</option>'}).join("");if(keep)sel.value=keep}
 fillClients();
 addEventListener('message',function(event){if(event.origin!==location.origin||event.source!==parent||!event.data?.smeiDataChanged||!V22Frame.remote)return;var value=$("client").value;CL=V22Frame.clients.map(function(c){return c.nome});fillClients(value)});
@@ -536,7 +575,7 @@ function toApp(m){try{parent.postMessage(Object.assign({smei70:1},m),location.or
 function isoOf(t){if(!t||typeof t!=="number")return"";var d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest('[data-act="v70cli"],[data-act="v70conv"],[data-act="v70ag"]');if(!b)return;var r=b.closest("article.r"),o=r&&S.items.find(function(x){return String(x.id)===r.dataset.id});if(!o)return;toApp({tipo:b.dataset.act==="v70cli"?"cliente":b.dataset.act==="v70conv"?"conversa":"lembrete",nome:o.c,cid:o.cid==null?"":String(o.cid),titulo:o.w,follow:isoOf(o.f)})});
 addEventListener("message",function(e){var d=e.data;if(e.origin!==location.origin||e.source!==parent||!d||!d.smei70||d.tipo!=="nova")return;var sel=$("client"),nome=String(d.nome||""),cid=String(d.cid||"");if(!sel)return;if(!nome&&!cid){toApp({tipo:"nova-ok"});return}if(V22Frame.remote){nome=cid;if(!cid){toast("Não foi possível identificar o cliente com segurança.",1);toApp({tipo:"nova-ok"});return}}var has=[].some.call(sel.options,function(o){return o.value===nome});if(!has){if(V22Frame.remote){toast("Esse cliente não está na lista deste negócio.",1);toApp({tipo:"nova-ok"});return}var op=document.createElement("option");op.textContent=nome;sel.appendChild(op)}var fm=$("what");if(!fm||fm.offsetParent===null){var nb=document.querySelector('[data-act="newop"]');if(nb)nb.click()}sel.value=nome;if($("what")){if(d.titulo)$("what").value=d.titulo;$("what").focus()}toApp({tipo:"nova-ok"})});
-build();if(!V22Frame.remote){S.items=load(KEY)||load(OLD[0])||load(OLD[1])||load(OLD[2])||seed();save()}render();
+build();if(V22Frame.remote){await reloadRemote()}else{S.items=load(KEY)||load(OLD[0])||load(OLD[1])||load(OLD[2])||seed();save();render()}
 })();
 </script>
 

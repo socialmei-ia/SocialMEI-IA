@@ -5,16 +5,22 @@ const assert = require("node:assert/strict"),
   http = require("node:http");
 const { chromium } = require("playwright");
 const { waitForViewportFit } = require("./v22-layout-ready.cjs");
-const root = path.resolve(__dirname, ".."),
-  out = path.join(root, "test-results/v22");
+const root = path.resolve(__dirname, "..");
+const releasePackage = process.argv[2] ? path.resolve(process.argv[2]) : null;
+const staticRoot = releasePackage || root;
+const out = path.join(root, "test-results/v22");
 const server = http.createServer((req, res) => {
   let file;
   try {
-    file = path.resolve(root, "." + new URL(req.url, "http://localhost").pathname);
+    file = path.resolve(staticRoot, "." + new URL(req.url, "http://localhost").pathname);
   } catch {
     return res.writeHead(400).end();
   }
-  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile())
+  if (
+    !file.startsWith(staticRoot + path.sep) ||
+    !fs.existsSync(file) ||
+    !fs.statSync(file).isFile()
+  )
     return res.writeHead(404).end();
   res.setHeader(
     "Content-Type",
@@ -39,6 +45,31 @@ async function run() {
     external = [];
   let states = 0;
   try {
+    if (releasePackage) {
+      const manifest = JSON.parse(
+        fs.readFileSync(path.join(releasePackage, "manifest.json"), "utf8"),
+      );
+      assert.equal(manifest.profile, "candidate");
+      assert.equal(manifest.version, "7.9.11");
+      for (const module of [
+        "v22-entry-browser",
+        "landing-functional-polish-browser",
+        "catalog-details-browser",
+        "agenda-browser",
+        "p0-summaries-browser",
+        "appointments-browser",
+        "sale-history-browser",
+        "inbox-restore-browser",
+        "inbox-preferences-browser",
+        "inbox-customer-browser",
+        "v22-finance-management-browser",
+        "v22-editorial-library-browser",
+      ]) {
+        await require(`./${module}.cjs`)(browser, origin);
+        console.log(`Candidate ${module}: passed`);
+      }
+      return;
+    }
     await require("./v22-layout-browser.cjs")(browser, origin);
     const entry = await require("./v22-entry-browser.cjs")(browser, origin);
     await require("./v25-entry-browser.cjs")(browser, origin);

@@ -18,26 +18,37 @@ const server = http.createServer((req, res) => {
   );
   fs.createReadStream(file).pipe(res);
 });
-async function run() {
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+async function run(browser, origin) {
+  const ownsBrowser = !browser;
+  if (ownsBrowser) {
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    origin = `http://127.0.0.1:${server.address().port}`;
+    browser = await chromium.launch();
+  }
   const errors = [];
   try {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.route("**/*", (route) =>
-      new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
-    );
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname.endsWith("/config.js")) {
+        return route.fulfill({
+          contentType: "text/javascript",
+          body: 'const SOCIALMEI_CONFIG={auth:{mode:"local"}};',
+        });
+      }
+      return route.continue();
+    });
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(origin + "/frontend/entrada.html");
       for (const theme of ["light", "dark"]) {
         await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme);
-        await page.locator('[data-f="dinheiro"]').click();
-        assert.match(await page.locator("#stage").innerText(), /Saldo/);
-        await page.locator('[data-f="clientes"]').click();
-        assert.match(await page.locator("#stage").innerText(), /Lembrete/);
+        await page.locator("#pvt-financeiro").click();
+        assert.match(await page.locator("#pvp-financeiro").innerText(), /Saldo/);
+        await page.locator("#pvt-clientes").click();
+        assert.match(await page.locator("#pvp-clientes").innerText(), /Conversa no WhatsApp/);
         const faq = page.locator(".faq").first();
         await faq.locator("summary").focus();
         await page.keyboard.press("Enter");
@@ -51,9 +62,9 @@ async function run() {
     await page.goto(origin + "/frontend/entrada.html");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.locator('[data-f="vendas"]').click();
-    assert.match(await page.locator("#stage").innerText(), /Venda #1042/);
-    await page.locator('.cmd a[href="#/cadastro"]').click();
+    await page.locator("#pvt-vendas").click();
+    assert.match(await page.locator("#pvp-vendas").innerText(), /Venda #1042/);
+    await page.locator('.cta-band a[href="#/cadastro"]').click();
     await page.locator("#v-auth").waitFor({ state: "visible" });
     assert.equal(await page.locator("#v-auth").isVisible(), true);
     assert.deepEqual(errors, []);
@@ -64,11 +75,14 @@ async function run() {
     await app.route("**/*", (route) =>
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
     );
-    await app.route("**/scripts/v22-frame.js", (route) =>
+    await app.addInitScript(() => {
+      localStorage.setItem("smei-opp-v6", JSON.stringify([{ id: "stale", c: "OUTRO-NEGOCIO" }]));
+    });
+    await app.route(/\/scripts\/v22-frame\.js(?:\?|$)/, (route) =>
       route.fulfill({
         contentType: "text/javascript",
         body: `window.testLoads=0; window.testWrites=0; window.testRelease=null; window.testFailure=false; window.testEmpty=false;
-        window.V22Frame={remote:true,clients:[{nome:'Cliente teste'}],persist:async function(){testWrites++;throw Error('Unexpected write');},history:async function(){return [];},
+        window.V22Frame={remote:true,canWrite:true,clients:[{id:1,nome:'Cliente teste'}],persist:async function(){testWrites++;throw Error('Unexpected write');},history:async function(){return [];},
         load:async function(){testLoads++;if(testLoads===1)await new Promise(r=>testRelease=r);
         if(testFailure)throw Error('Falha controlada');return testEmpty?[]:[{id:'test-1',c:'Cliente teste',w:'Serviço teste',i:'hot',r:'open',n:'',u:Date.now(),f:null,v:100,h:[]}];}};`,
       }),
@@ -122,6 +136,7 @@ async function run() {
     await app.locator("#refresh").click();
     await app.waitForFunction(() => !document.getElementById("client").disabled);
     assert.equal(await app.evaluate(() => testLoads), 3);
+    assert.doesNotMatch(await app.locator("#list").innerText(), /OUTRO-NEGOCIO/);
     await app.evaluate(() => (testEmpty = true));
     await app.locator("#refresh").click();
     await app.waitForFunction(() => document.querySelector("#list .empty"));
@@ -137,8 +152,10 @@ async function run() {
       "Landing: 3 widths × 2 themes, FAQ keyboard, filters, reduced motion, signup; Opportunities: loading, failure and recovery passed.",
     );
   } finally {
-    await browser.close();
-    server.close();
+    if (ownsBrowser) {
+      await browser.close();
+      server.close();
+    }
   }
 }
 module.exports = run;

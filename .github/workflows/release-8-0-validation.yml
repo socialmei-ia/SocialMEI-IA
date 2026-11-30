@@ -129,4 +129,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends poppler-utils
-      - run: npm run test:browser
+      - name: Verify the packaged ZIP frontend against controlled backend contracts
+        run: |
+          python3 tools/build-premium-v7911.py "$RUNNER_TEMP/premium-8-0" --profile candidate
+          node tests/v22-browser.cjs "$RUNNER_TEMP/premium-8-0"
+      - name: Run the full browser regression suite
+        if: success() || failure()
+        run: npm run test:browser
