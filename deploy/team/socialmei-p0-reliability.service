@@ -12,5 +12,5 @@ MemoryMax=160M
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ProtectHome=true
+ProtectHome=read-only
 RestrictAddressFamilies=AF_UNIX
