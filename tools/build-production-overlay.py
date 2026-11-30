@@ -52,7 +52,7 @@ def verify(manifest):
                 raise ValueError(f'Source hash mismatch: {role}:{name}')
 
 
-def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media=False, media_commercial=False, instagram_media=False, editorial=False, commercial=False, management=False, booking_special_days=False, instagram_media_ai=False, attendance=False, channel_attendance=False):
+def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media=False, media_commercial=False, instagram_media=False, editorial=False, commercial=False, management=False, booking_special_days=False, instagram_media_ai=False, attendance=False, channel_attendance=False, edge_retention=False):
     image = entry['image']
     base = f'socialmei-overlay-base:{role}-{image[7:19]}'
     subprocess.run(['docker', 'image', 'tag', image, base], check=True)
@@ -134,7 +134,8 @@ def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media
                    (instagram_media, INSTAGRAM_MEDIA_PATCH),
                    (booking_special_days, CHANNEL_PATCHES / f'booking-special-days-{role}.patch'),
                    (instagram_media_ai, CHANNEL_PATCHES / 'instagram-media-interpretation.patch'),
-                   (channel_attendance, CHANNEL_PATCHES / f'channel-attendance-{role}.patch')]
+                   (channel_attendance, CHANNEL_PATCHES / f'channel-attendance-{role}.patch'),
+                   (edge_retention, CHANNEL_PATCHES / 'edge-delivered-retention.patch')]
         for active, patch in patches:
             if active:
                 subprocess.run(['git', 'apply', '--no-index', str(patch)], cwd=root, check=True)
@@ -154,6 +155,8 @@ def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media
             tag += '-attendance'
         if channel_attendance:
             tag += '-channel-attendance'
+        if edge_retention:
+            tag += '-retention'
         subprocess.run(['docker', 'build', '--pull=false', '--network=none', '-t', tag, str(root)], check=True)
 
 
@@ -177,7 +180,11 @@ if __name__ == '__main__':
                         help='Include Agenda attendance with migration 058')
     parser.add_argument('--channel-attendance', action='store_true',
                         help='Include opt-in channel presence confirmation with migration 059')
+    parser.add_argument('--edge-retention', action='store_true',
+                        help='Include opt-in retention of delivered WAHA bodies in the edge image')
     args = parser.parse_args()
+    if args.edge_retention and args.build != 'edge':
+        parser.error('--edge-retention requires --build edge')
     if args.channel_attendance and not ((args.build == 'api' and args.attendance and args.instagram_media_ai)
                                          or (args.build == 'menu' and args.whatsapp_media and args.booking_special_days)):
         parser.error('--channel-attendance requires API attendance + Instagram media AI or menu WhatsApp media + special days')
@@ -207,4 +214,4 @@ if __name__ == '__main__':
     verify(manifest)
     print(f'Verified {sum(len(e["files"]) for e in manifest.values())} files across {len(manifest)} roles')
     if args.build:
-        build(args.build, manifest[args.build], gateway_fixes=args.gateway_fixes, inbox_fixes=args.inbox_fixes, whatsapp_media=args.whatsapp_media, media_commercial=args.media_commercial, instagram_media=args.instagram_media, editorial=args.editorial, commercial=args.commercial, management=args.management, booking_special_days=args.booking_special_days, instagram_media_ai=args.instagram_media_ai, attendance=args.attendance, channel_attendance=args.channel_attendance)
+        build(args.build, manifest[args.build], gateway_fixes=args.gateway_fixes, inbox_fixes=args.inbox_fixes, whatsapp_media=args.whatsapp_media, media_commercial=args.media_commercial, instagram_media=args.instagram_media, editorial=args.editorial, commercial=args.commercial, management=args.management, booking_special_days=args.booking_special_days, instagram_media_ai=args.instagram_media_ai, attendance=args.attendance, channel_attendance=args.channel_attendance, edge_retention=args.edge_retention)
