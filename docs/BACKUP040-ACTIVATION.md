@@ -1,5 +1,13 @@
 # Backup da base efetiva
 
+## Verificação operacional do schema 046
+
+`sudo -n python3 tools/team-reliability-check.py` no host compara o recibo mais recente do banco efetivo com o SHA-256 do dump e do manifesto. O JSON distingue idade do backup, prova de restauração daquela geração e recibo de envio externo. WA e Instagram são conferidos pelos mounts efetivos e pelos journals, incluindo pausa e operação em andamento antiga. Para recuperação de contas o estado disponível é o do processo e a contagem de reinícios.
+
+O verificador consulta o spool SQLite ativo em modo somente leitura, reporta idade da entrada pendente mais antiga, quarentena e bytes de payload entregue com mais de sete dias, elegíveis para revisão. O planejamento de retenção preserva originais pendentes e em quarentena. O hash usado pela deduplicação e o estado terminal precisam sobreviver à eventual remoção do payload. O verificador não compacta o SQLite nem apaga cópias. Seu código de saída indica backup vencido, fila atrasada, artefato inválido ou worker não verificável. Pode ser executado por um monitor já autorizado, sem instalar um timer.
+
+A cópia externa pode reaproveitar `tools/aws-postgres-backup.py` e o plano `python tools/postgres-external-backup-plan.py simulate --schema 46`. O artefato versionado deve ser enviado por TLS para um destino previamente autorizado com acesso público bloqueado, SSE-S3 e leitura de verificação do objeto pela versão e pelo SHA-256. O ensaio isolado da cópia externa comprova recuperação separada da EC2. Para perceber uma perda da instância, o monitor que confere a idade do último recibo precisa rodar fora dela. Destino, destinatário do alerta, permissão de execução e custos de armazenamento e requisições ainda precisam de confirmação. [Versionamento e proteção no S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/DataDurability.html)
+
 ## Estado operacional em 21/11/2026
 
 O timer separado `socialmei-postgres040-backup.timer` foi instalado e ativado mediante aprovação da operação `c1ca8494a420`. O primeiro ciclo exportou `socialmei_candidate040_20261114`, schema040, com TLS `verify-full`, snapshot compartilhado e validação de hashes. O timer histórico e os containers da aplicação foram preservados. [Evidência sanitizada](evidence/20261121-backup040-automatic-active.json).
