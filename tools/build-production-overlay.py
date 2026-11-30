@@ -52,7 +52,7 @@ def verify(manifest):
                 raise ValueError(f'Source hash mismatch: {role}:{name}')
 
 
-def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media=False, media_commercial=False, instagram_media=False, editorial=False, commercial=False, management=False, booking_special_days=False, instagram_media_ai=False, attendance=False, channel_attendance=False, edge_retention=False):
+def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media=False, media_commercial=False, instagram_media=False, editorial=False, commercial=False, management=False, booking_special_days=False, instagram_media_ai=False, attendance=False, channel_attendance=False, edge_retention=False, login_p0=False):
     image = entry['image']
     base = f'socialmei-overlay-base:{role}-{image[7:19]}'
     subprocess.run(['docker', 'image', 'tag', image, base], check=True)
@@ -70,6 +70,8 @@ def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media
         destinations.update(premium)
     if inbox_fixes:
         destinations.update(API_INBOX_FIXES)
+    if login_p0:
+        destinations.add("/app/account_auth.py")
     if whatsapp_media or media_commercial:
         destinations.update(MENU_MEDIA_FILES)
     if instagram_media_ai:
@@ -94,7 +96,7 @@ def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media
             source = premium.get(name, ROOT / role / rel)
             if gateway_fixes and name in GATEWAY_FIXES:
                 source = REPO / name.removeprefix('/srv/')
-            if inbox_fixes and name in API_INBOX_FIXES:
+            if (inbox_fixes and name in API_INBOX_FIXES) or (login_p0 and name == "/app/account_auth.py"):
                 source = REPO / 'python-service' / Path(name).name
             if (whatsapp_media or media_commercial) and name in MENU_MEDIA_FILES:
                 source = REPO / 'python-service' / Path(name).name
@@ -157,6 +159,8 @@ def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media
             tag += '-channel-attendance'
         if edge_retention:
             tag += '-retention'
+        if login_p0:
+            tag += '-login-p0'
         subprocess.run(['docker', 'build', '--pull=false', '--network=none', '-t', tag, str(root)], check=True)
 
 
@@ -182,7 +186,10 @@ if __name__ == '__main__':
                         help='Include opt-in channel presence confirmation with migration 059')
     parser.add_argument('--edge-retention', action='store_true',
                         help='Include opt-in retention of delivered WAHA bodies in the edge image')
+    parser.add_argument('--login-p0', action='store_true', help='Include the scoped login quota in the API image')
     args = parser.parse_args()
+    if args.login_p0 and args.build != 'api':
+        parser.error('--login-p0 requires --build api')
     if args.edge_retention and args.build != 'edge':
         parser.error('--edge-retention requires --build edge')
     if args.channel_attendance and not ((args.build == 'api' and args.attendance and args.instagram_media_ai)
@@ -214,4 +221,4 @@ if __name__ == '__main__':
     verify(manifest)
     print(f'Verified {sum(len(e["files"]) for e in manifest.values())} files across {len(manifest)} roles')
     if args.build:
-        build(args.build, manifest[args.build], gateway_fixes=args.gateway_fixes, inbox_fixes=args.inbox_fixes, whatsapp_media=args.whatsapp_media, media_commercial=args.media_commercial, instagram_media=args.instagram_media, editorial=args.editorial, commercial=args.commercial, management=args.management, booking_special_days=args.booking_special_days, instagram_media_ai=args.instagram_media_ai, attendance=args.attendance, channel_attendance=args.channel_attendance, edge_retention=args.edge_retention)
+        build(args.build, manifest[args.build], gateway_fixes=args.gateway_fixes, inbox_fixes=args.inbox_fixes, whatsapp_media=args.whatsapp_media, media_commercial=args.media_commercial, instagram_media=args.instagram_media, editorial=args.editorial, commercial=args.commercial, management=args.management, booking_special_days=args.booking_special_days, instagram_media_ai=args.instagram_media_ai, attendance=args.attendance, channel_attendance=args.channel_attendance, edge_retention=args.edge_retention, login_p0=args.login_p0)
