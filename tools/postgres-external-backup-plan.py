@@ -15,7 +15,7 @@ import re
 
 
 IMAGE = 'postgres@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f'
-SCHEMAS = (38, 39, 40, 41)
+SCHEMAS = (38, 39, 40, 41, 46)
 
 
 def sha(value):
@@ -67,7 +67,7 @@ def make_plan(evidence):
             'producer': 'tools/aws-postgres-backup.py',
             'offhost_copy': 'tools/pull-postgres-relocation-backups.py',
             'manifest_comparison': 'tools/postgres-copy-validate.py',
-            'compatibility': 'Existing producer/copy are historical-only. Do not repoint to production.',
+            'compatibility': 'Schema 046 export exists. Its automated S3 upload still requires a reviewed profile.',
             'versioned_upload': 'tools/aws-postgres-backup.py:upload_external_versioned',
             'authorization': 'Private bucket/owner configuration and live installation still require explicit approval.'},
         'schedule_proposal': {'install': False, 'on_calendar': 'hourly',
@@ -99,7 +99,7 @@ def make_plan(evidence):
                 'Restore transactionally into empty disposable database with no ownership/ACL replay.',
                 'For schema038 Prisma extension only: use separately reviewed exact TOC exclusions; never filter data.',
                 'Compare existing full manifests before/after: tables, row hashes, structure, FKs, ledger, sequences including is_called.',
-                'Require unchanged original ledger038/039/040; never invoke migrator or production application.',
+                'Require the same complete ledger as the source; do not invoke the migrator or production application.',
                 'Record isolated outcome; remove only owned disposable container after preserving receipt.'],
             'comparison_requires': ['tables', 'migration_ledger', 'sequences', 'structure', 'foreign_keys'],
             'gate': 'Exact restore and independent offsite recovery must pass; historical success never certifies current production.'}}
