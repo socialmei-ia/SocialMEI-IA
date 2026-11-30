@@ -1,0 +1,140 @@
+diff --git a/app/waha_durable_receiver.py b/app/waha_durable_receiver.py
+--- a/app/waha_durable_receiver.py
++++ b/app/waha_durable_receiver.py
+@@ -143,9 +143,35 @@
+                          (state, attempts + 1, now + min(300, 2 ** min(attempts, 8)), key))
+             return True
+ 
++    def redact_delivered(self, cutoff, batch=64):
++        """Remove the body and HMAC of old confirmed deliveries, keeping their receipt keys.
++
++        On terminal transitions next_attempt stores completion time plus the last retry
++        delay. Using it as the retention clock conservatively includes that delay
++        and works with existing spools without a schema migration.
++        """
++        with self.db() as conn:
++            conn.execute('PRAGMA secure_delete=ON')
++            return conn.execute(
++                "UPDATE queue SET body=X'', signature='' WHERE key IN ("
++                "SELECT key FROM queue WHERE state='delivered' "
++                "AND next_attempt>0 AND next_attempt<=? AND length(body)>0 "
++                "ORDER BY next_attempt,created LIMIT ?)", (cutoff, batch),
++            ).rowcount
++
+     def counts(self):
+         with self.db() as conn:
+             return dict(conn.execute('SELECT state,count(*) FROM queue GROUP BY state'))
++
++    def queue_statistics(self, now=None):
++        now = time.time() if now is None else now
++        with self.db() as conn:
++            return {
++                state: (count, max(0, int(now - oldest)))
++                for state, count, oldest in conn.execute(
++                    'SELECT state,count(*),min(created) FROM queue GROUP BY state'
++                )
++            }
+ 
+ 
+ def private_api_post(instance):
+diff --git a/app/waha_durable_service.py b/app/waha_durable_service.py
+--- a/app/waha_durable_service.py
++++ b/app/waha_durable_service.py
+@@ -6,13 +6,14 @@
+ import os
+ import re
+ import signal
++import sqlite3
+ import stat
+ import sys
+ import threading
+ import time
+ from pathlib import Path
+ 
+-from waha_durable_receiver import DurableReceiver, Rejected, make_server, private_api_post
++from waha_durable_receiver import DurableReceiver, MAX_BODY, make_server, private_api_post
+ 
+ INSTANCE = "socialmei-equipe-piloto"
+ REGISTRY = "/run/socialmei/private/waha-registry.json"
+@@ -87,9 +88,10 @@
+ 
+ 
+ class CapacityGuardedReceiver(DurableReceiver):
+-    def __init__(self, directory, binding, max_bytes, min_free_bytes):
++    def __init__(self, directory, binding, max_bytes, min_free_bytes, retain_seconds=0):
+         self.max_bytes = max_bytes
+         self.min_free_bytes = min_free_bytes
++        self.retain_seconds = retain_seconds
+         self.admission_lock = threading.Lock()
+         super().__init__(directory, binding)
+ 
+@@ -97,12 +99,26 @@
+         disk = os.statvfs(self.directory)
+         if disk.f_bavail * disk.f_frsize < self.min_free_bytes:
+             return False
+-        consumed = sum(
+-            p.stat().st_size for p in (
+-                self.path, Path(str(self.path) + "-wal"), Path(str(self.path) + "-shm")
+-            ) if p.exists()
+-        )
+-        return consumed + 65536 < self.max_bytes
++        consumed = 0
++        for suffix in ("", "-wal", "-shm"):
++            try:
++                consumed += Path(str(self.path) + suffix).stat().st_size
++            except FileNotFoundError:
++                pass  # SQLite may checkpoint and remove sidecars concurrently.
++        if self.retain_seconds:
++            with self.db() as conn:
++                page_size = conn.execute("PRAGMA page_size").fetchone()[0]
++                reclaimed = conn.execute("PRAGMA freelist_count").fetchone()[0] * page_size
++            # Pages released by redaction can be reused inside the existing file.
++            # Keep the physical spool and WAL within the original disk guard.
++            return consumed <= self.max_bytes and consumed - reclaimed + MAX_BODY < self.max_bytes
++        return consumed + MAX_BODY < self.max_bytes
++
++    def maintain(self, now):
++        if not self.retain_seconds:
++            return 0
++        with self.admission_lock:
++            return self.redact_delivered(now - self.retain_seconds)
+ 
+     def accept(self, body, signature, algorithm):
+         # Admission control must run BEFORE the original ACK-after-commit path.
+@@ -124,9 +140,11 @@
+     max_bytes = positive_integer("WAHA_MAX_SPOOL_BYTES", 536870912, 1048576, 4294967296)
+     min_free_bytes = positive_integer("WAHA_MIN_FREE_BYTES", 1073741824, 1048576, 10737418240)
+     port = positive_integer("WAHA_LISTEN_PORT", 8097, 1025, 65535)
++    retention_hours = positive_integer("WAHA_DELIVERED_BODY_RETENTION_HOURS", 0, 0, 2160)
+ 
+     receiver = CapacityGuardedReceiver(
+-        SPOOL, load_binding(), max_bytes=max_bytes, min_free_bytes=min_free_bytes
++        SPOOL, load_binding(), max_bytes=max_bytes, min_free_bytes=min_free_bytes,
++        retain_seconds=retention_hours * 3600,
+     )
+     post = private_api_post(INSTANCE)
+     stop = threading.Event()
+@@ -176,10 +194,19 @@
+                 raise RuntimeError("worker_stopped")
+             now = time.monotonic()
+             if now - last_report >= 60:
+-                counts = receiver.counts()
+-                print("queue_counts " + " ".join(
+-                    f"{k}={counts.get(k, 0)}" for k in ("pending", "delivered", "quarantined")
+-                ), flush=True)
++                try:
++                    wall_time = time.time()
++                    released = receiver.maintain(wall_time)
++                    stats = receiver.queue_statistics(wall_time)
++                    print("queue_counts " + " ".join(
++                        f"{state}={stats.get(state, (0, 0))[0]}"
++                        for state in ("pending", "delivered", "quarantined")
++                    ) + f" oldest_pending_seconds={stats.get('pending', (0, 0))[1]}"
++                      + f" oldest_quarantined_seconds={stats.get('quarantined', (0, 0))[1]}"
++                      + f" redacted_deliveries={released}"
++                      + f" capacity_ok={int(receiver.capacity_ok())}", flush=True)
++                except (OSError, sqlite3.Error):
++                    print("queue_maintenance_unavailable", flush=True)
+                 last_report = now
+     finally:
+         stop.set()
