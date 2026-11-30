@@ -34,6 +34,8 @@
   }
   function paint(s) {
     if (!current(s) || !s.panel) return;
+    const phase = s.error ? "err" : !s.data ? "load" : s.data.customer ? "linked" : "none";
+    if (s.feedback.dataset.state !== phase) s.feedback.dataset.state = phase;
     s.feedback.textContent =
       s.error ||
       (!s.data
@@ -334,6 +336,7 @@
       s.panel.dataset.inboxCustomer = "true";
       s.panel.setAttribute("aria-label", "Cliente do CRM desta conversa");
       s.feedback = element("p");
+      s.feedback.className = "inbox-customer-chip";
       s.feedback.setAttribute("role", "status");
       s.feedback.setAttribute("aria-live", "polite");
       s.edit = element("button", "Associar cliente do CRM");
@@ -366,6 +369,11 @@
       mount();
       return result;
     };
-  window.SocialMEIInboxCustomer = { refresh: () => state && load(state) };
+  window.SocialMEIInboxCustomer = {
+    refresh: () => state && load(state),
+    linked: (id) => state && current(state) && id === "me-" + state.id
+      ? state.data?.customer || null
+      : null,
+  };
   mount();
 })();

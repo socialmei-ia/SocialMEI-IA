@@ -381,7 +381,9 @@
     var id = box.dataset.v79Crm, src = $('.inbox-customer'), chip = src && $('.inbox-customer-chip', src), st = chip ? chip.dataset.state : 'load';
     var link = window.SocialMEIInboxCustomer && window.SocialMEIInboxCustomer.linked && window.SocialMEIInboxCustomer.linked(id);
     var c = C.find(function (x) { return x[0] === id; }) || [], meta = c[11] || {};
-    var sig = [id, st, link && link.id, link && link.nome, (host.clients || []).length].join('|');
+    var edit = proxy(/Associar|Alterar/);
+    var busy = edit ? edit.disabled : true;
+    var sig = [id, st, link && link.id, link && link.nome, (host.clients || []).length, busy].join('|');
     if (box.dataset.sig === sig) return; box.dataset.sig = sig;
     box.replaceChildren();
     var btn = function (label, fn, primary, dis) { var b = E('button', 'btn sm2 w' + (primary ? '' : ' o'), label); b.type = 'button'; b.disabled = !!dis; b.addEventListener('click', fn); return b; };
@@ -399,7 +401,7 @@
       kv('Telefone', cl.telefone); kv('E-mail', cl.email);
       if (cl.observacao) kv('Observação', String(cl.observacao).slice(0, 140));
       var a = E('a', 'btn sm2 w'); a.href = '#'; a.dataset.a = 'c360x:ver'; a.textContent = 'Ver cliente no CRM'; a.setAttribute('role', 'button'); box.append(a);
-      var alt = btn('Alterar vínculo', function () { var b = proxy(/Associar|Alterar/); if (b) b.click(); }, false, !writer()); box.append(alt);
+      var alt = btn('Alterar vínculo', function () { var b = proxy(/Associar|Alterar/); if (b) b.click(); }, false, busy); box.append(alt);
       return;
     }
     box.append(pill('Sem cliente associado', 'none'), E('p', 'm sm', 'Nada é associado automaticamente. Confirme o cliente para ver compras e próximos passos.'));
@@ -410,9 +412,9 @@
       box.append(btn('Associar a ' + first(s0.c.nome), function () {
         var b = proxy(/Associar|Alterar/); if (!b) return; b.click();
         var n = 0, t = setInterval(function () { var sel = document.getElementById('f_inbox_customer'); if (sel || ++n > 30) { clearInterval(t); if (sel && [].some.call(sel.options, function (o) { return o.value === String(s0.c.id); })) sel.value = String(s0.c.id); } }, 100);
-      }, true, !writer()));
+      }, true, busy));
     } else {
-      box.append(btn('Escolher cliente existente', function () { var b = proxy(/Associar|Alterar/); if (b) b.click(); }, true, !writer()));
+      box.append(btn('Escolher cliente existente', function () { var b = proxy(/Associar|Alterar/); if (b) b.click(); }, true, busy));
       var nw = E('button', 'lk cx79-new', 'Cadastrar novo cliente'); nw.type = 'button'; nw.dataset.a = 'novo:cliente'; box.append(nw);
     }
   }
@@ -420,8 +422,8 @@
     var src = $('.inbox-customer');
     if (obs) { obs.disconnect(); obs = null; }
     if (!src || !remote) return;
-    obs = new MutationObserver(function () { var b = $('[data-v79-crm]'); if (b) { b.dataset.sig = ''; paintCrm(); } });
-    obs.observe(src, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-state'] });
+    obs = new MutationObserver(paintCrm);
+    obs.observe(src, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-state', 'disabled'] });
   }
 
   /* ---------- 6. Lia · leitura rápida (regras locais, sem IA generativa) ---------- */

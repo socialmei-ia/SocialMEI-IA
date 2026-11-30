@@ -112,14 +112,18 @@ module.exports = async (browser, origin) => {
       });
       try {
         await page.goto(origin + "/frontend/socialmei-app.html#/caixa/me-1");
-        const panel = page.locator("[data-inbox-customer]");
-        await panel
-          .getByText("Esta conversa ainda não está associada a um cliente do CRM.", { exact: true })
-          .waitFor();
-        const associate = panel.getByRole("button", {
-          name: "Associar cliente do CRM",
-          exact: true,
-        });
+        const panel = page.locator("[data-v79-crm]");
+        const reveal = async () => {
+          await panel.waitFor({ state: "attached" });
+          if (await page.locator(".cv.noctx").count())
+            await page.getByRole("button", {name: "Mostrar contexto do cliente"}).click();
+          const details = page.locator('details[data-cxs="crm"]');
+          if (!(await details.evaluate((node) => node.open))) await details.locator("summary").click();
+          await panel.waitFor();
+        };
+        await reveal();
+        await panel.getByText("Sem cliente associado", { exact: true }).waitFor();
+        const associate = panel.getByRole("button", { name: "Escolher cliente existente", exact: true });
         if (role === "viewer") {
           assert(await associate.isDisabled());
           assert.deepEqual(errors, []);
@@ -137,18 +141,16 @@ module.exports = async (browser, origin) => {
         await page.getByRole("button", { name: "Salvar vínculo", exact: true }).click();
         await page.locator("dialog[open]").waitFor({ state: "hidden" });
         assert.equal(writes[0].cliente_id, 12);
-        await panel.getByText("Cliente: Nome repetido", { exact: true }).waitFor();
+        await panel.getByText("Nome repetido", { exact: true }).waitFor();
         assert.equal(
           await page.locator(".ct .hd b").first().textContent(),
           "+5581990001234",
           "Linking must not replace sender label",
         );
         await page.reload();
-        await page
-          .locator("[data-inbox-customer]")
-          .getByText("Cliente: Nome repetido", { exact: true })
-          .waitFor();
-        await page.getByRole("button", { name: "Alterar cliente do CRM", exact: true }).click();
+        await reveal();
+        await panel.getByText("Nome repetido", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Alterar vínculo", exact: true }).click();
         conflict = true;
         await page.locator("#f_inbox_customer").selectOption("11");
         await page.getByRole("button", { name: "Salvar vínculo", exact: true }).click();
@@ -160,13 +162,13 @@ module.exports = async (browser, origin) => {
           .waitFor();
         assert.equal(linked.cliente_id, 12);
         await page.keyboard.press("Escape");
-        await page.getByRole("button", { name: "Atualizar vínculo CRM", exact: true }).click();
-        await page.getByRole("button", { name: "Alterar cliente do CRM", exact: true }).click();
+        await page.getByRole("button", { name: "Tentar de novo", exact: true }).click();
+        await page.getByRole("button", { name: "Alterar vínculo", exact: true }).click();
         await page.locator("#f_inbox_customer").selectOption("");
         await page.getByRole("button", { name: "Salvar vínculo", exact: true }).click();
         await page.locator("dialog[open]").waitFor({ state: "hidden" });
         assert.equal(linked.cliente_id, null);
-        await page.getByRole("button", { name: "Associar cliente do CRM", exact: true }).click();
+        await page.getByRole("button", { name: "Escolher cliente existente", exact: true }).click();
         await page.locator("#f_inbox_customer").selectOption("11");
         const count = writes.length;
         await page.evaluate((width) => {
@@ -185,9 +187,10 @@ module.exports = async (browser, origin) => {
         assert.deepEqual(errors, []);
         // A phone can be visible in the inbox but absent from the CRM.
         // Its registration must require an explicit name and button click.
-        await page.reload();
         suggestExisting = false;
-        await panel.getByRole("button", { name: "Associar cliente do CRM", exact: true }).click();
+        await page.reload();
+        await reveal();
+        await panel.getByRole("button", { name: "Escolher cliente existente", exact: true }).click();
         await page.getByText("WhatsApp desta conversa: +5581990001234", { exact: false }).waitFor();
         assert.equal(created.length, 0, "Showing a phone must never auto-register it");
         await page.getByRole("button", { name: "Cadastrar número e associar" }).click();
