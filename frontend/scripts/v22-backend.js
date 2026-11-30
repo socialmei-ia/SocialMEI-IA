@@ -1402,6 +1402,9 @@ window.SocialMEIV22 = (() => {
     write,
     inPeriod,
     inFinancialPeriod,
+    financeSnapshot() {
+      return auth.current && dataScope === identityKey() ? data.finance.map((entry) => ({ ...entry })) : null;
+    },
     get identity() {
       return auth.current;
     },

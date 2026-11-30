@@ -1,7 +1,7 @@
 /* SocialMEI-IA · v7.6 · Experiência completa (camada de apresentação).
    Módulos: Meu dia no negócio (início), Primeiros passos, Configurações e perfil.
    Regras desta camada:
-   - Só lê os arrays que o app e o v22-backend já preenchem (C, V, PR, F, CL, S.ag). Nenhum endpoint novo.
+   - A sessão conectada lê os contratos autenticados da Agenda e do Financeiro.
    - Toda gravação segue pelas ações existentes (A.agok, A.ck, openAction, cobrar…). Nada é confirmado aqui.
    - Dados de demonstração e dados reais são sempre identificados pelo rótulo de origem.
    - Preferências locais usam chaves "smei-v76-*": no modo remoto o bootstrap já as isola por usuário e negócio. */
@@ -47,6 +47,93 @@
     const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
     const snoozed = () => { const s = store.get("snooze", {}), t = iso(today0()); return Object.fromEntries(Object.entries(s).filter(([, until]) => until > t)); };
 
+    const agendaScope = () => {
+      const user = window.SocialMEIV22?.identity;
+      return user ? `${user.usuario.id}:${user.negocio.id}:${user.papel}` : "";
+    };
+    let agendaCache;
+    const home = () => !location.hash || /^#\/(?:inicio|negocio)$/.test(location.hash);
+    const agendaMessage = (phase) => ({
+      loading: "Consultando a Agenda…",
+      partial: "Parte da Agenda não pôde ser consultada.",
+      error: "Não foi possível consultar a Agenda.",
+    })[phase] || "";
+    function readAgenda(force = false) {
+      if (!remote()) return Promise.resolve(agenda());
+      const key = agendaScope() + ":" + iso(today0());
+      if (!agendaScope()) return Promise.resolve({ phase: "error", rows: [] });
+      if (agendaCache?.key === key && agendaCache.pending) return agendaCache.pending;
+      if (!force && agendaCache?.key === key && Date.now() < agendaCache.expiry)
+        return Promise.resolve(agendaCache);
+      const record = { key, phase: "loading", rows: [] };
+      agendaCache = record;
+      const end = new Date();
+      end.setDate(end.getDate() + 1);
+      const today = iso(today0()), tomorrow = iso(end);
+      // Widen the query by one day each way to cover browser/server timezone differences.
+      const startRange = new Date();
+      startRange.setDate(startRange.getDate() - 1);
+      end.setDate(end.getDate() + 1);
+      const range = `?from_date=${iso(startRange)}&to_date=${iso(end)}`;
+      const host = window.SocialMEIV22;
+      record.pending = Promise.allSettled(["/agenda", "/agenda/appointments"].map(async (path, index) => {
+        const page = await host.request(path + range);
+        if (!Array.isArray(page?.items)) throw Error("Resposta da Agenda inválida.");
+        const rows = [];
+        for (const row of page.items) {
+          const date = new Date(row.scheduled_for);
+          const title = index ? row.service_name : row.title;
+          if (!row.id || typeof title !== "string" || !Number.isFinite(date.getTime()) ||
+              !["pending", "done", "cancelled"].includes(row.status)) throw Error("Item da Agenda inválido.");
+          const day = iso(date);
+          if (row.status === "cancelled" || (day !== today && day !== tomorrow)) continue;
+          const hour = date.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+          rows.push({ k: index + ":" + row.id, a: [day === today ? "Hoje" : "Amanhã", hour,
+            title, row.client_name || "", row.status === "done"], at: date.getTime() });
+        }
+        return { rows, truncated: page.truncated === true };
+      })).then((results) => {
+        if (record !== agendaCache || key !== agendaScope() + ":" + iso(today0()))
+          return { phase: "error", rows: [] };
+        const ok = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+        record.rows = ok.flatMap((page) => page.rows).sort((a, b) => a.at - b.at);
+        record.phase = ok.length === 0 ? "error" : ok.length === 2 && !ok.some((p) => p.truncated) ? "ready" : "partial";
+        record.expiry = Date.now() + 30000;
+        record.pending = null;
+        if (home() && !document.querySelector("dialog[open]") && !document.activeElement?.matches("input, select, textarea, [contenteditable=true]")) {
+          S.keepScroll = true;
+          render();
+        }
+        return record;
+      });
+      return record.pending;
+    }
+    function agenda() {
+      if (!remote()) return { phase: "ready", rows: (S.ag || []).map((a, k) => ({ a, k })) };
+      if (!agendaScope()) return { phase: "error", rows: [] };
+      void readAgenda();
+      return agendaCache || { phase: "loading", rows: [] };
+    }
+    function agendaCheck(a, k, css, size) {
+      return remote()
+        ? `<a class="${css}" href="#/agenda" aria-label="Abrir na Agenda: ${esc(a[2])}">${i(a[4] ? "check" : "cal", size)}</a>`
+        : `<button type="button" class="${css}" role="checkbox" aria-checked="${!!a[4]}" aria-label="Marcar como feito: ${esc(a[2])}" data-a="agok:${k}">${i("check", size)}</button>`;
+    }
+    const financeRows = () => window.SocialMEIV22?.financeSnapshot?.();
+    const balance = (entry) => Math.max(0, Math.round(Number(entry.valor) * 100) -
+      Math.round(Number(entry.liquidado_parcial || 0) * 100)) / 100;
+    function receivables() {
+      const entries = financeRows();
+      return entries ? entries.filter((entry) => entry.tipo === "receita" && openEntry(entry) && balance(entry) > 0)
+        .map((entry) => ({ ...entry, balance: balance(entry) })) : null;
+    }
+    const openEntry = (entry) => ["aberto", "atrasado"].includes(entry.status);
+    function nextBusinessSteps() {
+      const items = collect().filter((entry) => entry.href && !entry.snoozed).slice(0, 3);
+      if (!items.length) return `<p class="m">${agendaMessage(agenda().phase) || "Nenhum próximo passo nos registros consultados."}</p>`;
+      return items.map((entry) => `<div class="row sp wr" style="border-top:1px solid var(--b);padding:14px 0"><div class="row">${i(entry.icon,22)}<div><b>${esc(entry.title)}</b><div class="m sm">${esc(entry.detail)}</div></div></div><a class="btn o" href="#${esc(entry.href)}">${esc(entry.cta)}</a></div>`).join("");
+    }
+
     /* ============ Meu dia: coleta de pendências reais (ou de exemplo) ============ */
     function collect() {
       const items = [], snz = snoozed();
@@ -61,13 +148,28 @@
       }));
       if (conv.length > 3) push({ key: "c_mais", kind: "conversa", icon: "chat", tone: "b", score: 60, title: `Mais ${plural(conv.length - 3, "conversa", "conversas")} esperando`, detail: "Abra a Caixa para ver todas.", href: "/caixa", cta: "Abrir Caixa", canSnooze: true });
       // Cobranças pendentes (mais antigas primeiro)
-      const pend = (typeof pendV === "function" ? pendV() : []).map(([v, k]) => ({ v, k, age: ageDays(v[4]) }));
+      const finance = demo ? [] : financeRows() || [];
+      const linked = new Set(finance.filter((entry) => entry.venda_id).map((entry) => String(entry.venda_id)));
+      const pend = (typeof pendV === "function" ? pendV() : []).filter(([v]) => !linked.has(String(v[0]))).map(([v, k]) => ({ v, k, age: ageDays(v[4]) }));
+      const today = iso(today0());
+      finance.filter((entry) => openEntry(entry) && /^\d{4}-\d{2}-\d{2}$/.test(entry.vencimento) &&
+        entry.vencimento <= today && balance(entry) > 0)
+        .sort((a, b) => a.vencimento.localeCompare(b.vencimento)).slice(0, 3).forEach((entry) => {
+          const late = entry.vencimento < today;
+          const due = entry.vencimento.split("-").reverse().join("/");
+          const open = balance(entry);
+          push({
+            key: "f_" + entry.id, kind: "cobranca", icon: "doc", tone: late ? "r" : "y", score: late ? 92 : 84,
+            title: entry.descricao, detail: `${entry.tipo === "receita" ? "A receber" : "A pagar"} · ${brl(open)} · ${late ? "Venceu em " + due : "Vence hoje"}`,
+            href: "/negocio/financeiro", cta: "Ver financeiro", canSnooze: true,
+          });
+        });
       pend.sort((a, b) => (b.age ?? -1) - (a.age ?? -1)).slice(0, 3).forEach(({ v, k, age }) => {
-        const late = age != null && age >= 7;
+        const late = demo && age != null && age >= 7;
         push({
           key: "v_" + v[0], kind: "cobranca", icon: "cart", tone: late ? "r" : "y", score: late ? 90 : 72,
-          title: "Cobrar " + first(v[2]), detail: `${brl(v[6])} · venda ${v[0]}${age != null ? " · " + rel(age) : ""}${late ? " · atrasada" : ""}`,
-          href: demo ? null : "/negocio/vendas", act: demo ? "md76cobrar:" + k : null, cta: "Cobrar", canSnooze: true,
+          title: (demo ? "Cobrar " : "Conferir venda de ") + first(v[2]), detail: `${brl(v[6])} · venda ${v[0]}${age != null ? " · " + rel(age) : ""}${late ? " · atrasada" : ""}`,
+          href: demo ? null : "/negocio/vendas", act: demo ? "md76cobrar:" + k : null, cta: demo ? "Cobrar" : "Ver venda", canSnooze: true,
         });
       });
       // Estoque
@@ -78,7 +180,7 @@
         href: "/negocio/produtos", cta: "Ver produto", canSnooze: true,
       }));
       // Compromissos de hoje ainda abertos
-      const ag = (S.ag || []).map((a, k) => ({ a, k })).filter(({ a }) => a[0] === "Hoje" && !a[4]);
+      const ag = agenda().rows.filter(({ a }) => a[0] === "Hoje" && !a[4]);
       const nm = nowMin();
       ag.forEach(({ a, k }) => {
         const m = timeToMin(a[1]), late = m != null && m < nm, soon = m != null && m >= nm && m - nm <= 90;
@@ -86,7 +188,7 @@
         push({
           key: "a_" + k + "_" + enc(a[2]).slice(0, 24), kind: "agenda", icon: "cal", tone: late ? "r" : soon ? "y" : "b", score: late ? 85 : soon ? 78 : 58,
           title: a[2], detail: `${a[1] && a[1] !== "—" ? "Hoje às " + a[1] : "Hoje"}${a[3] ? " · " + a[3] : ""}${late ? " · horário passou" : soon ? " · em breve" : ""}`,
-          href: "/agenda", act: "agok:" + k, ctaAct: "Feito", cta: "Agenda", canSnooze: true,
+          href: "/agenda", act: demo ? "agok:" + k : null, ctaAct: "Feito", cta: "Agenda", canSnooze: true,
         });
       });
       // Oportunidades (somente demonstração: não há fonte real nesta tela)
@@ -98,7 +200,7 @@
         });
       }
       // DAS do MEI: regra de calendário (vence dia 20). Quem confirma o pagamento é a própria pessoa.
-      if (!store.get("das-off", false) && typeof dasInfo === "function") {
+      if (demo && !store.get("das-off", false) && typeof dasInfo === "function") {
         const d = dasInfo(), ym = iso(today0()).slice(0, 7), paid = store.get("das-paid", {});
         // v7.8: competência atrasada (dias 21–26, mês atual não pago) → "Já paguei" marca ESTE mês, nunca o seguinte.
         const lateDas = new Date().getDate() > 20 && new Date().getDate() <= 26 && !paid[ym];
@@ -117,13 +219,20 @@
 
     function pulse() {
       const sales = V.filter((v) => inMonth(v[4])), prevSales = V.filter((v) => inMonth(v[4], -1));
-      const fin = F.filter((x) => inMonth(x[0])), prevFin = F.filter((x) => inMonth(x[0], -1));
+      const actual = remote() ? (financeRows() || []).filter((x) => x.status === "pago" && x.data_pagamento)
+        .map((x) => [x.data_pagamento, x.descricao, x.tipo, x.tipo === "receita", Number(x.valor)]) : F;
+      const fin = actual.filter((x) => inMonth(x[0])), prevFin = actual.filter((x) => inMonth(x[0], -1));
       const inc = sum(fin.filter((x) => x[3]), (x) => x[4]), out = sum(fin.filter((x) => !x[3]), (x) => x[4]);
+      const accounts = remote() ? receivables() : null;
       const pend = typeof pendV === "function" ? pendV() : [];
       return {
-        hasSales: V.length > 0, hasFin: F.length > 0,
+        hasReceivables: remote() ? accounts !== null : V.length > 0,
+        receivablesPath: remote() ? "/negocio/financeiro" : "/negocio/vendas",
+        receivablesLabel: remote() ? "Contas a receber" : "A receber",
+        receivablesUnits: remote() ? ["conta em aberto", "contas em aberto"] : ["venda pendente", "vendas pendentes"],
+        hasSales: V.length > 0, hasFin: actual.length > 0,
         salesN: sales.length, salesSum: sum(sales, (v) => v[6]), prevSalesSum: sum(prevSales, (v) => v[6]), prevSalesN: prevSales.length,
-        inc, out, prevInc: sum(prevFin.filter((x) => x[3]), (x) => x[4]), recN: pend.length, rec: sum(pend, ([v]) => v[6]),
+        inc, out, prevInc: sum(prevFin.filter((x) => x[3]), (x) => x[4]), recN: accounts ? accounts.length : pend.length, rec: accounts ? sum(accounts, (entry) => entry.balance) : sum(pend, ([v]) => v[6]),
       };
     }
     const delta = (cur, prev) => !prev ? '<span class="md-dl">sem dados no mês anterior</span>' : (() => {
@@ -162,26 +271,26 @@
     function board(items) {
       const [ot, ol] = origin(), vis = items.filter((x) => !x.snoozed), hid = items.length - vis.length;
       const top = vis.slice(0, 5), more = vis.slice(5);
-      const p = pulse(), ag = (S.ag || []).map((a, k) => ({ a, k })), todayAg = ag.filter(({ a }) => a[0] === "Hoje").sort((x, y) => (timeToMin(x.a[1]) ?? 1e4) - (timeToMin(y.a[1]) ?? 1e4));
+      const p = pulse(), schedule = agenda(), ag = schedule.rows, todayAg = ag.filter(({ a }) => a[0] === "Hoje").sort((x, y) => (timeToMin(x.a[1]) ?? 1e4) - (timeToMin(y.a[1]) ?? 1e4));
       const tomorrow = ag.filter(({ a }) => a[0] === "Amanhã" && !a[4]).length;
       const stat = (label, val, sub, href, tone) => `<a class="md-st" href="#${href}"${tone ? ` data-tone="${tone}"` : ""}><small>${label}</small><b>${val}</b>${sub}</a>`;
-      const pulseHtml = p.hasSales || p.hasFin
-        ? `<div class="md-pulse">${p.hasSales ? stat("Vendas no mês", brl(p.salesSum), `<span class="md-dl">${plural(p.salesN, "venda", "vendas")}</span>${delta(p.salesSum, p.prevSalesSum)}`, "/negocio/vendas") : ""}${p.hasSales ? stat("A receber", brl(p.rec), `<span class="md-dl">${p.recN ? plural(p.recN, "venda pendente", "vendas pendentes") : "nenhuma pendente"}</span>`, "/negocio/vendas", p.recN ? "y" : "") : ""}${p.hasFin ? stat("Entradas no mês", brl(p.inc), delta(p.inc, p.prevInc), "/negocio/financeiro") : ""}${p.hasFin ? stat("Saídas no mês", brl(p.out), `<span class="md-dl">lançamentos pagos</span>`, "/negocio/financeiro", p.out > p.inc && p.inc + p.out > 0 ? "r" : "") : ""}</div><p class="md-note">Soma dos registros do mês. Não é lucro nem saldo do banco.</p>`
+      const pulseHtml = p.hasSales || p.hasFin || p.hasReceivables
+        ? `<div class="md-pulse">${p.hasSales ? stat("Vendas no mês", brl(p.salesSum), `<span class="md-dl">${plural(p.salesN, "venda", "vendas")}</span>${delta(p.salesSum, p.prevSalesSum)}`, "/negocio/vendas") : ""}${p.hasReceivables ? stat(p.receivablesLabel, brl(p.rec), `<span class="md-dl">${p.recN ? plural(p.recN, ...p.receivablesUnits) : "nenhuma pendente"}</span>`, p.receivablesPath, p.recN ? "y" : "") : ""}${p.hasFin ? stat("Entradas no mês", brl(p.inc), delta(p.inc, p.prevInc), "/negocio/financeiro") : ""}${p.hasFin ? stat("Saídas no mês", brl(p.out), `<span class="md-dl">lançamentos pagos</span>`, "/negocio/financeiro", p.out > p.inc && p.inc + p.out > 0 ? "r" : "") : ""}</div><p class="md-note">Soma dos registros do mês. Não é lucro nem saldo do banco.</p>`
         : `<p class="md-empty">Quando houver vendas ou lançamentos, o resumo do mês aparece aqui.</p>`;
       const alert = p.hasFin && p.out > p.inc && p.inc + p.out > 0 ? `<li class="md-it" data-tone="y"><span class="md-ic" aria-hidden="true">${i("doc", 20)}</span><span class="md-tx"><b>Saídas maiores que as entradas neste mês</b><small>${brl(p.out)} saíram e ${brl(p.inc)} entraram. Revise os lançamentos.</small></span><span class="md-ac"><a class="md-go" href="#/negocio/financeiro">Ver financeiro${i("arrow", 16)}</a></span></li>` : "";
       const list = top.map((it) => row(it)).join("") + alert;
       const agHtml = todayAg.length
-        ? `<ol class="md-tl">${todayAg.map(({ a, k }) => { const m = timeToMin(a[1]), late = !a[4] && m != null && m < nowMin(); return `<li class="${a[4] ? "done" : ""}${late ? " late" : ""}"><button type="button" class="ckb" role="checkbox" aria-checked="${!!a[4]}" aria-label="Marcar como feito: ${esc(a[2])}" data-a="agok:${k}">${i("check", 16)}</button><span class="md-h">${esc(a[1])}</span><span class="md-tt"><b>${esc(a[2])}</b>${a[3] ? `<small>${esc(a[3])}</small>` : ""}</span></li>`; }).join("")}</ol>`
-        : `<p class="md-empty">Nenhum compromisso para hoje.${canWrite() ? ` <button type="button" class="lk" data-a="agnew">Criar lembrete</button>` : ""}</p>`;
+        ? `<ol class="md-tl">${todayAg.map(({ a, k }) => { const m = timeToMin(a[1]), late = !a[4] && m != null && m < nowMin(); return `<li class="${a[4] ? "done" : ""}${late ? " late" : ""}">${agendaCheck(a, k, "ckb", 16)}<span class="md-h">${esc(a[1])}</span><span class="md-tt"><b>${esc(a[2])}</b>${a[3] ? `<small>${esc(a[3])}</small>` : ""}</span></li>`; }).join("")}</ol>`
+        : schedule.phase !== "ready" ? "" : `<p class="md-empty">Nenhum compromisso para hoje.${canWrite() ? ` <button type="button" class="lk" data-a="agnew">Criar lembrete</button>` : ""}</p>`;
       return `<div class="md76" aria-label="Meu dia no negócio">
         <section class="md-main" aria-labelledby="md_t"><header class="md-hd"><h2 id="md_t">Meu dia</h2><span class="md-org" data-o="${ot}">${ol}</span></header>
-          ${list ? `<ul class="md-list">${list}</ul>` : `<div class="md-ok">${i("check", 20)}<div><b>Sem pendências por aqui.</b><small>Conversas, cobranças, estoque e compromissos de hoje estão em dia.</small></div></div>`}
+          ${list ? `<ul class="md-list">${list}</ul>` : agenda().phase !== "ready" ? `<p role="status">${agendaMessage(agenda().phase)}</p>` : `<div class="md-ok">${i("check", 20)}<div><b>Sem pendências por aqui.</b><small>Conversas, cobranças, estoque e compromissos de hoje estão em dia.</small></div></div>`}
           ${more.length ? `<details class="md-more"><summary>Ver mais ${more.length}</summary><ul class="md-list">${more.map((it) => row(it)).join("")}</ul></details>` : ""}
           ${hid ? `<p class="md-hid">${plural(hid, "item adiado", "itens adiados")} para amanhã. <button type="button" class="lk" data-a="md76unsnz">Mostrar de novo</button></p>` : ""}
           ${remote() ? "" : `<p class="md-note">${i("info", 14)} Pendências calculadas a partir dos exemplos desta demonstração.</p>`}
         </section>
         <div class="md-side">
-          <section aria-labelledby="md_a"><header class="md-hd"><h2 id="md_a">Agenda de hoje</h2><a class="lk sm" href="#/agenda">Abrir agenda</a></header>${agHtml}${tomorrow ? `<p class="md-note">Amanhã: <a href="#/agenda">${plural(tomorrow, "compromisso", "compromissos")}</a>.</p>` : ""}</section>
+          <section aria-labelledby="md_a"><header class="md-hd"><h2 id="md_a">Agenda de hoje</h2><a class="lk sm" href="#/agenda">Abrir agenda</a></header>${agHtml}${agendaMessage(schedule.phase) ? `<p class="md-note" role="status">${agendaMessage(schedule.phase)}</p>` : ""}${tomorrow ? `<p class="md-note">Amanhã: <a href="#/agenda">${plural(tomorrow, "compromisso", "compromissos")}</a>.</p>` : ""}</section>
           <section aria-labelledby="md_p"><header class="md-hd"><h2 id="md_p">Pulso do mês</h2></header>${pulseHtml}</section>
           <button type="button" class="md-close" data-a="md76resumo">${i("doc", 18)}<span><b>Fechar o dia</b><small>Gerar um resumo para copiar ou enviar a você mesmo</small></span></button>
         </div></div>`;
@@ -216,7 +325,7 @@
       md76unsnz: () => { store.set("snooze", {}); },
       md76cobrar: (v) => { cobrar(+v); return false; },
       md76das: (v) => {
-        if (!/^\d{4}-\d{2}$/.test(String(v))) return false;
+        if (remote() || !/^\d{4}-\d{2}$/.test(String(v))) return false;
         const p = store.get("das-paid", {}); p[v] = 1; store.set("das-paid", p);
         toast("Anotado por você. O app não consulta o pagamento do DAS.", "Desfazer", () => { const q = store.get("das-paid", {}); delete q[v]; store.set("das-paid", q); S.keepScroll = true; render(); });
       },
@@ -233,7 +342,7 @@
     function resumoDia() {
       const t0 = today0(), vToday = V.filter((v) => { const t = pdt(v[4]); return t > 0 && dayOf(t) === t0; });
       const paidToday = vToday.filter((v) => v[5] === "Pago"), pend = typeof pendV === "function" ? pendV() : [];
-      const ag = S.ag || [], doneN = ag.filter((a) => a[0] === "Hoje" && a[4]).length, openA = ag.filter((a) => a[0] === "Hoje" && !a[4]), tomorrow = ag.filter((a) => a[0] === "Amanhã" && !a[4]);
+      const schedule = agenda(), ag = schedule.rows.map(({ a }) => a), doneN = ag.filter((a) => a[0] === "Hoje" && a[4]).length, openA = ag.filter((a) => a[0] === "Hoje" && !a[4]), tomorrow = ag.filter((a) => a[0] === "Amanhã" && !a[4]);
       const conv = typeof attn === "function" ? C.filter(attn).length : typeof unread === "function" ? C.filter(unread).length : 0, ds = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
       const lines = [
         `Resumo do dia · ${S.biz.nome} · ${ds}`,
@@ -243,8 +352,8 @@
         `Registradas como pagas hoje: ${paidToday.length}${paidToday.length ? " (" + brl(sum(paidToday, (v) => v[6])) + ")" : ""}`,
         `Cobranças pendentes: ${pend.length}${pend.length ? " (" + brl(sum(pend, ([v]) => v[6])) + ")" : ""}`,
         `Conversas aguardando resposta: ${conv}`,
-        `Compromissos de hoje: ${doneN} feitos, ${openA.length} em aberto${openA.length ? ": " + openA.map((a) => (a[1] !== "—" ? a[1] + " " : "") + a[2]).join("; ") : ""}`,
-        tomorrow.length ? `Amanhã: ${tomorrow.map((a) => (a[1] !== "—" ? a[1] + " " : "") + a[2]).join("; ")}` : "Amanhã: nenhum compromisso registrado",
+        schedule.phase !== "ready" ? agendaMessage(schedule.phase) : `Compromissos de hoje: ${doneN} feitos, ${openA.length} em aberto${openA.length ? ": " + openA.map((a) => (a[1] !== "—" ? a[1] + " " : "") + a[2]).join("; ") : ""}`,
+        schedule.phase !== "ready" ? "" : tomorrow.length ? `Amanhã: ${tomorrow.map((a) => (a[1] !== "—" ? a[1] + " " : "") + a[2]).join("; ")}` : "Amanhã: nenhum compromisso registrado",
       ].filter((l, n, arr) => !(l === "" && n === 1 && !remote()));
       const d = dlg();
       d.innerHTML = `<form method="dialog" aria-label="Fechar o dia"><h2>Fechar o dia</h2><p class="m sm">Resumo montado só com o que está registrado no app. Nada é enviado: copie e guarde onde preferir.</p><label for="md76txt" class="sr">Resumo do dia</label><textarea id="md76txt" class="in" rows="11" readonly style="margin-top:10px;font-family:inherit"></textarea><div class="acts"><button type="button" class="btn o" data-a="md76copy">Copiar resumo</button><button class="btn">Fechar</button></div></form>`;
@@ -378,7 +487,7 @@
     window.addEventListener("hashchange", () => setTimeout(decorateSettings, 80));
     setTimeout(decorateSettings, 100);
 
-    window.SocialMEIv76 = { version: "7.6", store, collect, remote, canWrite, kindOfBusiness, ui: { pulse, setupPanel, origin, timeToMin, nowMin, plural, enc } }; /* v7.8.2: leitura apenas, usada pela nova tela inicial */
+    window.SocialMEIv76 = { version: "7.6", store, collect, receivables, agenda, readAgenda, agendaMessage, agendaCheck, nextBusinessSteps, remote, canWrite, kindOfBusiness, ui: { pulse, setupPanel, origin, timeToMin, nowMin, plural, enc } }; /* v7.8.2: leitura apenas, usada pela nova tela inicial */
     window.dispatchEvent(new Event("socialmei-v76-ready"));
     if (typeof render === "function") try { render(); } catch (_) {}
   }

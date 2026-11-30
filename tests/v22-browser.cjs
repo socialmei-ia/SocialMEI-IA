@@ -48,6 +48,7 @@ async function run() {
     await require("./whatsapp-management-browser.cjs")();
     await require("./landing-functional-polish-browser.cjs")();
     await require("./agenda-browser.cjs")(browser, origin);
+    await require("./p0-summaries-browser.cjs")(browser, origin);
     await require("./appointments-browser.cjs")(browser, origin);
     console.log(await require("./public-booking-browser.cjs")(browser, origin));
     await require("./catalog-details-browser.cjs")(browser, origin);
