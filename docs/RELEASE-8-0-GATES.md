@@ -31,6 +31,14 @@ Para um corte futuro, fixe o SHA das 14 migrations, as imagens com `--login-p0` 
 
 Se houver falha antes de liberar escritas, preserve o ledger aplicado e só retorne aos componentes antigos que passaram no ensaio **sobre o schema 060**. Depois de liberar escritas, feche o tráfego e a credencial legada. Recupere com a versão compatível, incluindo os recibos de operações e o diário de envios. Confira saldo dos recebíveis e parcelas, estornos, estoque e isolamento antes de reabrir. Restauração integral é recuperação de desastre, com avaliação explícita dos dados posteriores ao dump.
 
+### Jornadas e recuperação homologadas no schema 060
+
+O ensaio `python tools/rehearse-8-0-rollback.py` aplica 047–060 sobre uma 046 sintética já populada e usa uma rede Docker interna. Na jornada de serviços, a API aceita a conversa assinada, ignora a repetição, associa o cliente, registra a reserva e a presença e permite que a equipe emita a venda e registre o recebimento. Na jornada de comércio, duas conversões concorrentes produzem uma venda, com estoque de 5 para 2, recebível vinculado, duas parcelas e um estorno. A leitura final preserva o saldo em aberto e as barreiras entre as duas empresas.
+
+Antes das escritas, API, gateway e menu legados voltaram com saúde no 060. Depois das escritas, a borda de manutenção devolveu HTTP 503. A credencial legada perdeu o acesso. A recuperação usou as imagens compatíveis, preservou os hashes dos registros e do ledger e conferiu reserva e recebível pela API. O ensaio usou referências locais do 046 para o retorno. Ainda é necessário congelar e conferir as imagens e os mounts efetivos da AWS na janela de corte.
+
+A candidata ensaiada usa a API `sha256:e6c4c6fbce9b0d2f51684d48274ed8c589aa7638a1daac190ba462ff25b5227e` e o gateway `sha256:8b3d712e0d79abe67441f41ae03a6adfbda53406e1580861024b17871b9f4331`. O painel de cliente da Caixa do ZIP voltou a refletir o estado do vínculo CRM. A interface da Caixa, a presença na Agenda e a gestão financeira passaram em navegador com transporte controlado.
+
 ## Roteiro do responsável e do professor
 
 | Área            | Ação e resultado esperado                                                                                                                                                                                                              |

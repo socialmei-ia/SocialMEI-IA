@@ -14,95 +14,29 @@ IMAGES = {
     "legacy_api": "sha256:051cda78a17f23da42244e9db827d0c248be2395b5c95ac31da1689f484b58ea",
     "legacy_gateway": "sha256:b567a72a6f2c8e801456a196eeaacc5c148ac94eb1e8188f96d91017d82116cb",
     "legacy_menu": "sha256:d7f83bd9449c2d172ed7742df351b638319a16f83c5fe600fb2ba9694dc1f889",
-    "api": "sha256:92eefdb2f8a7cec7b69341fc48d01c39808feae9ff46e712834a1574a02b8374",
-    "gateway": "sha256:5c0a593957309d1e0b920ae086725971abffbc9767e71419f0c93c7035ed296e",
-    "menu": "sha256:ecf7c82f5b1ee1440d9ccc27b4d3f28d94a76277d7a0200cdb3489600f946db1",
+    "api": "sha256:e6c4c6fbce9b0d2f51684d48274ed8c589aa7638a1daac190ba462ff25b5227e",
+    "gateway": "sha256:8b3d712e0d79abe67441f41ae03a6adfbda53406e1580861024b17871b9f4331",
+    "menu": "sha256:7d3467523deed357b6d9069193f0d6d85c424f4290835e48d98c098e32676f59",
     "worker": "sha256:aaed81c235fedb2693dd5f53ab15dd40fce02d2e8d3ab219450cc2727e234c2b",
     "instagram": "sha256:696a6b3717a8932ce0231b55ee5e33b2b98fd5413fea1a0793bd21b865960f1a",
     "edge": "sha256:0dce4dbfdf56700bcc512ecaa375a0f7076d7dda59d16f0ef79988565acd46c3",
     "db": "sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32",
 }
-AFFECTED = ("schema_migrations", "crm_vendas", "crm_venda_operacoes", "crm_financeiro",
-            "crm_financeiro_liquidacoes", "stock_movements")
-DRIVER = r"""
-import json
-import sys
-from concurrent.futures import ThreadPoolExecutor
-from datetime import date
-from http.cookies import SimpleCookie
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
-from uuid import uuid4
-
-origin = 'https://rollback.example.test'
-def call(path, method='GET', data=None, identity=None):
-    headers = {'Origin': origin, 'X-SocialMEI-Client': 'browser', 'Content-Type': 'application/json'}
-    if identity:
-        headers.update(Cookie=identity[0])
-        headers['X-SocialMEI-CSRF'] = identity[1]
-    req = Request('http://gateway' + path, headers=headers, method=method,
-                  data=None if data is None else json.dumps(data).encode())
-    try:
-        response = urlopen(req, timeout=10)
-    except HTTPError as error:
-        response = error
-    with response:
-        raw = response.read()
-        try:
-            body = json.loads(raw)
-        except ValueError:
-            body = raw
-        return response.status, body, response.headers
-
-if sys.argv[1] == 'probe':
-    assert call('/health/db')[0] == 200, 'database readiness'
-    assert call('/socialmei-app.html')[0] == 200, 'frontend readiness'
-    assert call('/config.js')[0] == 200, 'readonly browser config mount'
-    if sys.argv[2] == 'candidate':
-        assert b'Hor' in call('/scripts/agenda-hours.js')[1], 'agenda asset'
-    # The menu is deliberately not configured for external dispatch.
-    with urlopen('http://menu:8000/health', timeout=5) as response:
-        assert response.status == 200
-    sys.exit(0)
-if sys.argv[1] == 'fenced':
-    for path, method in (('/health/db','GET'), ('/api/v1/vendas','POST'),
-                         ('/api/v1/financeiro/42/pagar','POST'), ('/internal/test','POST')):
-        assert call(path, method, {})[0] == 503, 'maintenance must fail closed'
-    sys.exit(0)
-
-def register(name):
-    status, body, headers = call('/api/v1/auth/register', 'POST', {
-        'nome': 'Synthetic ' + name, 'email': name + '@example.test', 'senha': 'Strong-synthetic-9!'
-    })
-    assert status == 201, ('register', status)
-    cookies = SimpleCookie(headers['Set-Cookie'])
-    name = '__Host-socialmei-session'
-    return (name + '=' + cookies[name].value, body['csrf_token'])
-
-identity = register('rollback')
-other = register('other')
-today = date.today().isoformat()
-status, product, _ = call('/api/v1/produtos', 'POST', {'nome':'Synthetic', 'preco':'10.00','estoque':5}, identity)
-assert status == 201, ('product', status)
-draft = {'operation_id': str(uuid4()), 'produto_id': product['id'], 'quantidade': 3,
-         'preco':'10.00','data':today}
-def sale_once(_):
-    status, sale, _ = call('/api/v1/vendas', 'POST', draft, identity)
-    assert status == 201, ('sale', status)
-    return sale['id']
-with ThreadPoolExecutor(max_workers=2) as pool:
-    first, second = pool.map(sale_once, [0,1])
-assert first == second
-status, item, _ = call('/api/v1/financeiro/de-venda/' + str(first), 'POST',
-                       {'operation_id': str(uuid4()), 'expected_version':1, 'vencimento':today}, identity)
-assert status == 201, ('receivable', status)
-path = '/api/v1/financeiro/' + str(item['id'])
-operation = {'operation_id':str(uuid4()), 'expected_version':1, 'valor':'12.00', 'data':today}
-for _ in range(2):
-    assert call(path+'/liquidacoes', 'POST', operation, identity)[0] == 200, 'settlement'
-assert call(path+'/liquidacoes', identity=other)[0] == 404, 'tenant scope'
-print('HTTP: concurrent sale replay, linked receivable, partial receipt replay and tenant isolation')
-"""
+FIXTURE_SIGNING_KEY = "isolated-rehearsal-waha-signing-key-01"
+AFFECTED = (
+    "schema_migrations", "crm_eventos_canal", "me_conversations", "me_messages", "crm_clientes",
+    "crm_produtos", "agenda_appointments", "agenda_appointment_history",
+    "agenda_attendance_events", "agenda_appointment_reminder_preferences",
+    "crm_opportunities", "crm_opportunity_events", "crm_opportunity_operations", "crm_vendas",
+    "crm_venda_operacoes", "crm_financeiro", "crm_financeiro_operacoes",
+    "crm_financeiro_liquidacoes", "stock_movements",
+)
+DRIVER = Path(__file__).with_name("rehearse-8-0-journeys.py").read_text(encoding="utf-8")
+API_FIXTURES = (
+    "import os; from pathlib import Path; "
+    "os.umask(0o077); Path(os.environ['SOCIALMEI_WAHA_REGISTRY_FILE']).write_text(os.environ.pop('FIXTURE_REGISTRY')); "
+    "os.execvp('python', ['python','-m','uvicorn','app:app','--host','0.0.0.0','--port','8000'])"
+)
 
 
 def docker(*args, stdin=None, check=True):
@@ -125,10 +59,17 @@ class Lab:
         self.private = private
         self.containers = []
         self.images = {}
+        self.bindings = []
         self.password = secrets.token_urlsafe(24)
+        self.role_passwords = {role: secrets.token_urlsafe(24) for role in ("legacy", "candidate")}
         self.gateway = private / "Caddyfile"
         self.gateway.write_text(":80 {\n reverse_proxy /api/* api:8000\n reverse_proxy /internal/* api:8000\n"
                                 " reverse_proxy /health* api:8000\n root * /srv/frontend\n file_server\n}\n")
+
+    def redact(self, output):
+        for password in (self.password, *self.role_passwords.values()):
+            output = output.replace(password, "[synthetic]")
+        return output
 
     def start(self, service, variant, env=(), mounts=(), entrypoint=None, command=()):
         name = self.name + "-" + service
@@ -159,15 +100,24 @@ class Lab:
 
     def app(self, variant):
         role = "candidate" if variant == "" else "legacy"
-        env = (("DATABASE_URL", f"postgresql://{role}:{self.password}@db/postgres"),
+        env = (("DATABASE_URL", f"postgresql://{role}:{self.role_passwords[role]}@db/postgres"),
                ("SOCIALMEI_SHARED_DATA_ENABLED", "true"), ("SOCIALMEI_AUTH_ENABLED", "true"),
                ("SOCIALMEI_AUTH_ORIGIN", ORIGIN), ("SOCIALMEI_REGISTRATION_MODE", "open"))
         for service in ("api", "menu"):
             mounts = [(self.private / "booking", "/app/.socialmei-booking-signing.private")]
             if service == "api":
                 mounts.append((self.private / "gows", "/app/.human-gows-key.private"))
-            self.start(service, variant+service, env, mounts, "python",
-                       ("-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"))
+            service_env = env
+            command = ("-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000")
+            if service == "api" and not variant:
+                service_env += (
+                    ("SOCIALMEI_WAHA_INGRESS_MODE", "isolated"),
+                    ("SOCIALMEI_WAHA_LAB_ENVIRONMENT", "isolated"),
+                    ("SOCIALMEI_WAHA_REGISTRY_FILE", "/tmp/socialmei-journey-registry.json"),
+                    ("FIXTURE_REGISTRY", json.dumps({"version": 1, "bindings": self.bindings})),
+                )
+                command = ("-c", API_FIXTURES)
+            self.start(service, variant+service, service_env, mounts, "python", command)
         self.start("gateway", variant+"gateway", mounts=((self.gateway, "/etc/caddy/Caddyfile"),
                    (self.private/"config.js", "/srv/frontend/config.js")))
         try:
@@ -175,7 +125,7 @@ class Lab:
         except RuntimeError:
             for service in ("api", "menu", "gateway"):
                 result = docker("logs", "--tail", "5", self.name + "-" + service, check=False)
-                print(service, (result.stdout+result.stderr).replace(self.password, "[synthetic]"))
+                print(service, self.redact(result.stdout+result.stderr))
             raise
 
     def apply(self, files):
@@ -203,11 +153,11 @@ class Lab:
         wait(lambda: docker("exec", self.name+"-db", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", check=False))
         self.db("CREATE SCHEMA socialmei; CREATE TABLE socialmei.schema_migrations "
                 "(version text PRIMARY KEY, applied_at timestamptz DEFAULT now());")
-        files = sorted((ROOT/"database/migrations").glob("*.sql"))[:57]
-        assert len(files) == 57 and files[-1].name.startswith("057_")
+        files = sorted((ROOT/"database/migrations").glob("*.sql"))[:60]
+        assert len(files) == 60 and files[-1].name.startswith("060_")
         self.apply(files[:46])
         for role in ("legacy", "candidate"):
-            self.db(f"CREATE ROLE {role} LOGIN PASSWORD '{self.password}'; "
+            self.db(f"CREATE ROLE {role} LOGIN PASSWORD '{self.role_passwords[role]}'; "
                     f"GRANT USAGE ON SCHEMA socialmei TO {role}; ALTER DEFAULT PRIVILEGES IN SCHEMA socialmei "
                     f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {role}; ALTER DEFAULT PRIVILEGES IN SCHEMA socialmei "
                     f"GRANT USAGE, SELECT ON SEQUENCES TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA "
@@ -216,35 +166,57 @@ class Lab:
             self.start(role, role, entrypoint="python", command=("-c", "import time; time.sleep(600)"))
 
         self.app("legacy_")
+        fixtures = json.loads(self.driver("seed").stdout)
+        assert all(type(fixtures[name]) is int and fixtures[name] > 0 for name in ("services", "commerce"))
         self.stop_app()
+        before_customers = self.db(
+            "SELECT workspace_id,id,nome FROM socialmei.crm_clientes ORDER BY workspace_id,id"
+        ).stdout
+        for name, account in (("services", "111@c.us"), ("commerce", "333@c.us")):
+            workspace = fixtures[name]
+            channel = int(self.db(
+                "INSERT INTO socialmei.crm_canais(workspace_id,instancia,sessao,identificador_conta,ingress_provisioned,ativo) "
+                f"VALUES({workspace},'{name}','default','{account}',true,true) RETURNING id"
+            ).stdout.strip())
+            self.bindings.append(dict(
+                workspace_id=workspace, channel_id=channel, instance=name, session="default",
+                account_id=account, hmac_key=f"{FIXTURE_SIGNING_KEY}-{name}",
+            ))
         self.apply(files[46:])
+        assert self.db(
+            "SELECT workspace_id,id,nome FROM socialmei.crm_clientes ORDER BY workspace_id,id"
+        ).stdout == before_customers, "migration changed pre-existing customer identity"
         self.app("")
         before = self.snapshot()
         self.stop_app()
         self.app("legacy_")
         assert self.snapshot() == before, "promotion without writes changed business state"
-        print("Pre-write rollback: API, gateway and menu healthy on schema 057")
+        print("Pre-write rollback: API, gateway and menu healthy on schema 060")
         self.stop_app()
         self.app("")
-        print(self.driver("write").stdout.strip())
+        print(self.driver("write", FIXTURE_SIGNING_KEY).stdout.strip())
         proof = self.db("""
-            SELECT count(*)=1 AND bool_and(q.valor=12 AND f.liquidado_parcial=12
-                AND f.venda_id=v.id AND v.quantidade=3 AND p.estoque=2
+            SELECT (SELECT count(*) FROM socialmei.agenda_attendance_events)=1
+            AND (SELECT count(*) FROM socialmei.agenda_appointments)=1
+            AND (SELECT count(*) FROM socialmei.crm_opportunities WHERE outcome='won')=1
+            AND (SELECT count(*) FROM socialmei.crm_financeiro_liquidacoes)=3
+            AND (SELECT count(*) FROM socialmei.crm_financeiro_liquidacoes WHERE estornado_em IS NOT NULL)=1
+            AND (SELECT count(*) FROM socialmei.crm_financeiro WHERE venda_id IS NOT NULL)=2
+            AND count(*)=1 AND bool_and(f.liquidado_parcial=18 AND v.quantidade=3 AND p.estoque=2
                 AND st.previous_stock=5 AND st.current_stock=2)
-            FROM socialmei.crm_financeiro_liquidacoes q
-            JOIN socialmei.crm_financeiro f ON (f.workspace_id,f.id)=(q.workspace_id,q.lancamento_id)
+            FROM socialmei.crm_financeiro f
             JOIN socialmei.crm_vendas v ON (v.workspace_id,v.id)=(f.workspace_id,f.venda_id)
             JOIN socialmei.crm_produtos p ON (p.workspace_id,p.id)=(v.workspace_id,v.produto_id)
             JOIN socialmei.stock_movements st ON (st.workspace_id,st.sale_id)=(v.workspace_id,v.id);
         """)
-        assert proof.stdout.strip()=="t", "receivable, partial amount or stock movement diverged"
-        assert self.db("SELECT count(*) FROM socialmei.schema_migrations").stdout.strip()=="57"
+        assert proof.stdout.strip()=="t", "booking, conversion, receivables, reversal or stock diverged"
+        assert self.db("SELECT count(*) FROM socialmei.schema_migrations").stdout.strip()=="60"
         saved = self.snapshot()
         assert saved != before
         self.stop_app()
         self.db("ALTER ROLE legacy NOLOGIN; SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
                 "WHERE usename='legacy' AND pid<>pg_backend_pid();")
-        refusal = docker("exec", "-e", "PGPASSWORD="+self.password, self.name+"-db", "psql", "-h",
+        refusal = docker("exec", "-e", "PGPASSWORD="+self.role_passwords["legacy"], self.name+"-db", "psql", "-h",
                          "127.0.0.1", "-U", "legacy", "-d", "postgres", "-c", "SELECT 1", check=False)
         assert refusal.returncode != 0 and "not permitted to log in" in refusal.stderr
         self.gateway.write_text(":80 {\n respond 503\n}\n")
@@ -252,10 +224,11 @@ class Lab:
         wait(lambda: self.driver("fenced", check=False))
         assert self.snapshot() == saved, "maintenance changed protected state"
         self.stop_app()
-        self.gateway.write_text(":80 {\n reverse_proxy /api/* api:8000\n reverse_proxy /health* api:8000\n"
+        self.gateway.write_text(":80 {\n reverse_proxy /api/* api:8000\n reverse_proxy /internal/* api:8000\n reverse_proxy /health* api:8000\n"
                                 " root * /srv/frontend\n file_server\n}\n")
         self.app("")
         assert self.snapshot() == saved, "compatible recovery changed protected state"
+        print(self.driver("check").stdout.strip())
         print("Post-write rollback: legacy role denied; maintenance returned 503; compatible recovery preserved records and ledger")
 
     def close(self):
@@ -274,6 +247,6 @@ if __name__ == "__main__":
         try:
             lab.run()
         except subprocess.CalledProcessError as error:
-            raise SystemExit((error.stderr or "Docker step failed").replace(lab.password, "[synthetic]")) from None
+            raise SystemExit(lab.redact(error.stderr or "Docker step failed")) from None
         finally:
             lab.close()
