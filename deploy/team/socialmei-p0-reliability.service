@@ -1,0 +1,16 @@
+[Unit]
+Description=Read-only SocialMEI worker and backup checks
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/socialmei/team-reliability-check.py
+TimeoutStartSec=60
+Nice=10
+CPUQuota=25%
+MemoryMax=160M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX

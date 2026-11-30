@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic SocialMEI worker and backup checks
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=15min
+RandomizedDelaySec=1min
+Unit=socialmei-p0-reliability.service
+
+[Install]
+WantedBy=timers.target
