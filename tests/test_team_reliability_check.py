@@ -47,6 +47,16 @@ class ReliabilityChecks(unittest.TestCase):
         self.assertTrue(result["archive_and_manifest_hashes_verified"])
         self.assertFalse(result["latest_archive_restore_proven"])
         self.assertFalse(result["offsite_upload_receipt"])
+        proof = {"dump_sha256": receipt["sha256"], "manifest_sha256": "a" * 64,
+                 "profile": "046", "verification_mode": "full_comparison",
+                 "restoration_verified": True, "source_contents_compared": True,
+                 "archive_integrity_verified": True, "owned_cleanup_verified": True,
+                 "production_mutation": False}
+        proof_path = self.private_file(base + ".restore.private.json", json.dumps(proof).encode())
+        self.assertFalse(CHECK["check_backup"](self.root, now, 3600)["latest_archive_restore_proven"])
+        proof["manifest_sha256"] = receipt["manifest_sha256"]
+        proof_path.write_text(json.dumps(proof), encoding="utf-8")
+        self.assertTrue(CHECK["check_backup"](self.root, now, 3600)["latest_archive_restore_proven"])
         self.assertFalse(CHECK["check_backup"](self.root, now + 10800, 3600)["healthy"])
         dump.write_bytes(b"deleted")
         with self.assertRaisesRegex(ValueError, "backup_verification_failed"):
