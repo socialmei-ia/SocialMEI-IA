@@ -80,6 +80,7 @@ def check_backup(directory, now, max_age):
         proof = read_private_json(proof_path)
         restore_verified = (
             proof.get("dump_sha256") == rec["sha256"]
+            and proof.get("manifest_sha256") == rec["manifest_sha256"]
             and proof.get("profile") == "046"
             and proof.get("verification_mode") == "full_comparison"
             and proof.get("restoration_verified") is True
