@@ -8,6 +8,8 @@ O verificador consulta o spool SQLite ativo em modo somente leitura, reporta ida
 
 As unidades `deploy/team/socialmei-p0-reliability.service` e `.timer` executam a leitura periódica no host, com limites de CPU e memória. Instale o script em `/usr/local/lib/socialmei/team-reliability-check.py`. A saída fica em `journalctl -u socialmei-p0-reliability.service`. A reversão desabilita apenas o timer `socialmei-p0-reliability.timer`. O alerta independente do host exige um destino autorizado.
 
+No host atual, o SQLite precisa acessar os arquivos auxiliares de bloqueio quando o WAL está fechado. Vincule um drop-in `[Service]` com `ReadWritePaths=` apontando apenas para o diretório do spool efetivo, identificado pelo mount `/var/lib/socialmei/wa-edge` do contêiner e pela revisão ativa. O verificador continua abrindo a base com `mode=ro` e `query_only`. Execute um ciclo da unidade antes de habilitar o timer e repita a validação se o spool mudar.
+
 A cópia externa pode reaproveitar os recibos de `tools/aws-postgres-backup.py` e o ensaio sintético `python tools/postgres-external-backup-plan.py simulate --schema 46`. O produtor atual bloqueia o upload automático no 046 até a revisão do perfil. Uma cópia versionada exige destino autorizado, acesso público bloqueado, TLS, SSE-S3 e leitura da versão exata para verificar tamanho e SHA-256. Restaure a cópia em isolamento para comprovar recuperação independente da EC2. O monitor de recência deve rodar fora da instância. Destino, destinatário do alerta, permissão de execução e custos de armazenamento e requisições ainda precisam de confirmação. [Criptografia no S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html)
 
 ## Estado operacional em 21/11/2026
