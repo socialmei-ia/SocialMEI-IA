@@ -11,9 +11,23 @@ window.SocialMEIVersion = "7.9.11";
     if (more) { if (el.getAttribute("data-more") !== more) el.setAttribute("data-more", more); }
     else if (el.hasAttribute("data-more")) el.removeAttribute("data-more");
   }
+  function wheel(el, event) {
+    if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey || event.deltaX || !event.deltaY) return;
+    if (event.target.closest("select, textarea, input")) return;
+    if (!/^(auto|scroll)$/.test(getComputedStyle(el).overflowX)) return;
+    var max = el.scrollWidth - el.clientWidth;
+    var pos = el.scrollLeft;
+    if (max <= 2 || (event.deltaY < 0 ? pos <= 1 : pos >= max - 1)) return;
+    var unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? el.clientWidth : 1;
+    event.preventDefault();
+    el.scrollBy({left: event.deltaY * unit,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  }
   function bind(el) {
     if (seen.has(el)) { mark(el); return; }
     seen.add(el);
+    el.addEventListener("wheel", function (event) { wheel(el, event); }, { passive: false });
     el.addEventListener("scroll", function () { mark(el); }, { passive: true });
     if (window.ResizeObserver) new ResizeObserver(function () { mark(el); }).observe(el);
     mark(el);

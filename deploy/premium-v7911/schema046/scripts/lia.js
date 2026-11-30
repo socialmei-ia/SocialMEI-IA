@@ -96,7 +96,7 @@
   const SPECIALS = [
     { id: "q-dia", kind: "special", title: "Organizar meu dia", hint: "Prioridades do Meu dia", kw: ["organizar meu dia", "organizar o dia", "meu dia", "o que fazer hoje", "prioridades", "por onde comeco", "plano do dia", "pendencias de hoje", "o que tenho para fazer", "o que fazer agora", "organizar minhas tarefas"] },
     { id: "q-pendentes", kind: "special", title: "Mostrar vendas pendentes", hint: "Abre Vendas só com pendentes", kw: ["vendas pendentes", "mostrar pendentes", "mostre pendentes", "vendas nao pagas", "vendas em aberto", "pagamentos pendentes", "minhas vendas pendentes", "pendentes"] },
-    { id: "q-receber", kind: "special", title: "Quanto tenho a receber?", hint: "Soma das vendas pendentes", kw: ["quanto tenho a receber", "a receber", "valores pendentes", "quanto falta receber", "total pendente", "dinheiro pendente"] },
+    { id: "q-receber", kind: "special", title: "Quanto tenho a receber?", hint: "Saldo das contas a receber", kw: ["quanto tenho a receber", "a receber", "valores pendentes", "quanto falta receber", "total pendente", "dinheiro pendente"] },
     { id: "q-devendo", kind: "special", title: "Quem está me devendo?", hint: "Clientes com pagamento pendente", kw: ["quem esta devendo", "quem me deve", "quem deve", "clientes devendo", "inadimplentes", "quem esta me devendo", "clientes com pendencia", "atrasados"] },
     { id: "q-conversas", kind: "special", title: "Conversas esperando resposta", hint: "Quantas e quais", kw: ["conversas esperando", "conversas sem resposta", "mensagens nao respondidas", "quantas conversas", "nao respondidas", "quem esta esperando resposta", "mensagens pendentes", "conversas pendentes"] },
     { id: "q-estoque", kind: "special", title: "Produtos com estoque baixo", hint: "O que repor", kw: ["estoque baixo", "produtos acabando", "falta de estoque", "repor estoque", "o que repor", "sem estoque", "produtos com estoque baixo", "acabando"] },
@@ -252,7 +252,6 @@
   const pending = () => arr(() => pendV()) || arr(() => V.map((v, k) => [v, k]).filter(([v]) => v[5] !== "Pago"));
   const unreadList = () => arr(() => C.filter(typeof attn === "function" ? attn : unread));
   const lowStock = () => arr(() => PR.filter((p) => p[9] !== "Serviço" && p[7] <= (typeof stMin === "function" ? stMin(p) : 3) && (p[7] > 0 || p[4])).sort((a, b) => a[7] - b[7]));
-  const todayAgenda = () => arr(() => S.ag.filter((a) => a[0] === "Hoje" && !a[4]));
 
   /* ───────── ações verificadas ───────── */
   const sleepFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -561,8 +560,17 @@
   async function special(e) {
     switch (e.id) {
       case "q-dia": {
-        const items = dataReady() ? safe(() => window.SocialMEIv76?.collect?.(), null) : null;
-        if (!items) return noData();
+        if (!dataReady() || !window.SocialMEIv76) return noData();
+        const ctx = ctxNow(), daily = window.SocialMEIv76;
+        const schedule = await daily.readAgenda();
+        if (stale(ctx)) return;
+        const items = daily.collect();
+        if (schedule.phase !== "ready") {
+          const tasks = items.filter((item) => !item.snoozed).slice(0, 4);
+          return say([B.text(daily.agendaMessage(schedule.phase)),
+            ...(tasks.length ? [B.list(tasks.map((item) => ({ title: item.title, detail: item.detail, tone: item.tone })))] : []),
+            B.acts([goBtn("Abrir Meu dia", "/inicio", { title: "Início · Meu dia" })])]);
+        }
         const open = items.filter((i) => !i.snoozed);
         if (!open.length) return say([B.text("Não encontrei pendências nos registros carregados. Se quiser, aproveite para divulgar ou cadastrar algo."), B.src(dataOrigin()), B.acts([goBtn("Abrir Divulgação", "/divul", { title: "Divulgação" }), goBtn("Abrir Meu dia", "/inicio", { title: "Início · Meu dia" })])]);
         const top = open.slice(0, 4);
@@ -575,11 +583,23 @@
         const p = pending();
         const tot = p ? p.reduce((t, [v]) => t + (Number(v[6]) || 0), 0) : null;
         if (!r.ok) return say([B.text(reasonMsg(r.reason))]);
-        say([B.text(r.filtered ? `Abri **Vendas** só com as pendentes${p ? `: ${plural(p.length, "venda", "vendas")}, ${brlFmt(tot)}` : ""}.` : "Abri **Vendas**, mas não achei o filtro de pendentes nesta tela. Use os filtros da lista."), ...(p ? [B.src(dataOrigin())] : [])]);
+        say([B.text(r.filtered ? `Abri **Vendas** só com as pendentes${p ? `: ${plural(p.length, "venda", "vendas")}, ${brlFmt(tot)} em valor registrado` : ""}.` : "Abri **Vendas**, mas não achei o filtro de pendentes nesta tela. Use os filtros da lista."), ...(p ? [B.src(dataOrigin())] : [])]);
         if (matchMedia("(max-width:720px)").matches) close({ restore: false });
         return;
       }
       case "q-receber": {
+        if (remote()) {
+          const entries = dataReady() && window.SocialMEIv76?.receivables?.();
+          if (!entries) return noData();
+          if (!entries.length) return say([B.text("Não há contas a receber em aberto nos lançamentos consultados."), B.src(dataOrigin())]);
+          const total = entries.reduce((sum, entry) => sum + Math.round(entry.balance * 100), 0) / 100;
+          const details = e.id === "q-devendo" ? [B.list(entries.slice(0, 5).map((entry) => ({
+            title: entry.pessoa || entry.descricao,
+            detail: brlFmt(entry.balance) + (entry.vencimento ? " · Vencimento: " + entry.vencimento.split("-").reverse().join("/") : ""),
+          })))] : [];
+          return say([B.text(`Há **${brlFmt(total)}** em ${plural(entries.length, "conta a receber", "contas a receber")}.`),
+            ...details, B.src(dataOrigin()), B.acts([goBtn("Abrir Financeiro", "/negocio/financeiro", { title: "Financeiro" })])]);
+        }
         const p = dataReady() ? pending() : null;
         if (!p) return noData();
         const tot = p.reduce((t, [v]) => t + (Number(v[6]) || 0), 0);
@@ -587,6 +607,18 @@
         return say([B.text(`Você tem **${brlFmt(tot)}** a receber em **${plural(p.length, "venda pendente", "vendas pendentes")}**.`), B.src(dataOrigin()), B.acts([act("Ver vendas pendentes", () => special({ id: "q-pendentes" }), { primary: true, icon: "go" }), askBtn("Quem está me devendo?")])]);
       }
       case "q-devendo": {
+        if (remote()) {
+          const entries = dataReady() && window.SocialMEIv76?.receivables?.();
+          if (!entries) return noData();
+          if (!entries.length) return say([B.text("Não há contas a receber em aberto nos lançamentos consultados."), B.src(dataOrigin())]);
+          const total = entries.reduce((sum, entry) => sum + Math.round(entry.balance * 100), 0) / 100;
+          const details = e.id === "q-devendo" ? [B.list(entries.slice(0, 5).map((entry) => ({
+            title: entry.pessoa || entry.descricao,
+            detail: brlFmt(entry.balance) + (entry.vencimento ? " · Vencimento: " + entry.vencimento.split("-").reverse().join("/") : ""),
+          })))] : [];
+          return say([B.text(`Há **${brlFmt(total)}** em ${plural(entries.length, "conta a receber", "contas a receber")}.`),
+            ...details, B.src(dataOrigin()), B.acts([goBtn("Abrir Financeiro", "/negocio/financeiro", { title: "Financeiro" })])]);
+        }
         const p = dataReady() ? pending() : null;
         if (!p) return noData();
         if (!p.length) return say([B.text("Ninguém aparece com pagamento pendente nos registros carregados."), B.src(dataOrigin())]);
@@ -608,8 +640,14 @@
         return say([B.text(`**${plural(l.length, "produto precisa", "produtos precisam")}** de reposição.`), B.list(l.slice(0, 5).map((p) => ({ title: String(p[0]), detail: p[7] <= 0 ? "Sem estoque" : `Restam ${p[7]} un.`, tone: p[7] <= 0 ? "r" : "y", run: () => navigate("/negocio/produtos") }))), B.src(dataOrigin()), B.acts([goBtn("Abrir Produtos e serviços", "/negocio/produtos", { primary: true, title: "Produtos e serviços" })])]);
       }
       case "q-agenda": {
-        const a = dataReady() ? todayAgenda() : null;
-        if (!a) return noData();
+        if (!dataReady() || !window.SocialMEIv76) return noData();
+        const ctx = ctxNow(), daily = window.SocialMEIv76;
+        const schedule = await daily.readAgenda();
+        if (stale(ctx)) return;
+        const a = schedule.rows.map(({ a }) => a).filter((row) => row[0] === "Hoje" && !row[4]);
+        if (schedule.phase !== "ready") return say([B.text(daily.agendaMessage(schedule.phase)),
+          ...(a.length ? [B.list(a.slice(0, 5).map((row) => ({title: row[2], detail: row[1]})))] : []),
+          B.acts([goBtn("Abrir Agenda", "/agenda", { title: "Agenda" })])]);
         if (!a.length) return say([B.text("Não há compromissos em aberto para hoje nos registros carregados."), B.src(dataOrigin()), B.acts([goBtn("Abrir Agenda", "/agenda", { title: "Agenda" })])]);
         return say([B.text(`Hoje você tem **${plural(a.length, "compromisso em aberto", "compromissos em aberto")}**.`), B.list(a.slice(0, 5).map((x) => ({ title: String(x[2]), detail: x[1] && x[1] !== "—" ? "Às " + x[1] : "Sem horário", tone: "b", run: () => navigate("/agenda") }))), B.src(dataOrigin()), B.acts([goBtn("Abrir Agenda", "/agenda", { primary: true, title: "Agenda" })])]);
       }
