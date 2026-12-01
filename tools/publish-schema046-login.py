@@ -1,4 +1,4 @@
-"""Publish only the login module atop the effective schema 046 API image."""
+"""Publish only the session modules atop the effective schema 046 API image."""
 
 import argparse
 import fcntl
@@ -15,8 +15,11 @@ API, run, inspect, wiring, require, digest, read, write, compose, public, databa
                                "read", "write", "compose", "public", "database_ready")
 )
 SERVICE = "team-api"
-BASE = "sha256:1f998d8099b19f3cc2f525c093f24a55fd71c896d26bd7a23de76ef249ae72e2"
-SOURCE_BEFORE = "d102ccc6e6acb994d02d21fbee300ddba11eab138751611eed8f35f253164cd8"
+BASE = "sha256:7a7c28818bf671af7d91de8fa00a200614abe649bd1e8cd1f49bb9e1dfc0be77"
+SOURCE_BEFORE = {
+    "account_auth.py": "9023881fa52bb0cb1f8a1a4409e475608954152ca8c74502a55939014e9bbc66",
+    "report_collaboration.py": "ee81c3799545300f5eedb798c45bd1df60087d964e06f3985140c06fdb0c5cfc",
+}
 
 
 def other_containers():
@@ -32,7 +35,8 @@ def api_wiring():
 
 
 def runtime_source():
-    return digest(run("docker", "exec", API, "cat", "/app/account_auth.py"))
+    return {name: digest(run("docker", "exec", API, "cat", "/app/" + name))
+            for name in SOURCE_BEFORE}
 
 
 def health():
@@ -55,13 +59,17 @@ def verify_schema():
 
 
 def freeze(folder, source_hash):
-    require(digest((folder / "account_auth.py").read_bytes()) == source_hash,
+    manifest = folder / "sources.json"
+    require(digest(manifest.read_bytes()) == source_hash, "Candidate manifest hash mismatch")
+    sources = read(manifest)
+    require(sources.keys() == SOURCE_BEFORE.keys()
+            and all(digest((folder / name).read_bytes()) == expected for name, expected in sources.items()),
             "Candidate source hash mismatch")
     old = inspect(API)
     before = api_wiring()
     require(before["image"] == BASE and runtime_source() == SOURCE_BEFORE, "API baseline changed")
-    require(not any("/app/account_auth.py" == mount[2] or "/app/account_auth.py".startswith(mount[2].rstrip("/") + "/")
-                    for mount in before["mounts"]), "Active mount shadows the auth module")
+    require(not any("/app/" + name == mount[2] or ("/app/" + name).startswith(mount[2].rstrip("/") + "/")
+                    for mount in before["mounts"] for name in sources), "Active mount shadows a session module")
     verify_schema()
     health()
     others = other_containers()
@@ -77,9 +85,10 @@ def freeze(folder, source_hash):
     rollback_tag = "socialmei-login-p0:rollback-" + suffix
     candidate_tag = "socialmei-login-p0:candidate-" + suffix
     run("docker", "tag", BASE, rollback_tag)
-    (folder / "Dockerfile").write_text(f"FROM {rollback_tag}\nCOPY account_auth.py /app/account_auth.py\n",
-                                      encoding="ascii")
-    (folder / ".dockerignore").write_text("*\n!account_auth.py\n!Dockerfile\n", encoding="ascii")
+    (folder / "Dockerfile").write_text(
+        f"FROM {rollback_tag}\nCOPY account_auth.py report_collaboration.py /app/\n", encoding="ascii",
+    )
+    (folder / ".dockerignore").write_text("*\n!account_auth.py\n!report_collaboration.py\n!Dockerfile\n", encoding="ascii")
     run("docker", "build", "--pull=false", "--network=none", "-t", candidate_tag, str(folder))
     base_image, new_image = (json.loads(run("docker", "image", "inspect", tag))[0]
                              for tag in (rollback_tag, candidate_tag))
@@ -88,13 +97,14 @@ def freeze(folder, source_hash):
     require(all(new_image["Config"][key] == base_image["Config"][key]
                 for key in ("Entrypoint", "Cmd", "Env", "User", "WorkingDir", "Healthcheck")
                 if key in base_image["Config"]), "Image runtime config changed")
-    for tag, expected in ((rollback_tag, SOURCE_BEFORE), (candidate_tag, source_hash)):
-        result = run("docker", "run", "--rm", "--pull", "never", "--network", "none",
-                     "--memory", "128m", "--entrypoint", "python", tag, "-c",
-                     "import ast,hashlib; from pathlib import Path; "
-                     "b=Path('/app/account_auth.py').read_bytes(); ast.parse(b); "
-                     "print(hashlib.sha256(b).hexdigest())")
-        require(result.decode().strip() == expected, "Isolated auth module check failed")
+    for tag, expected_sources in ((rollback_tag, SOURCE_BEFORE), (candidate_tag, sources)):
+        for name, expected in expected_sources.items():
+            result = run("docker", "run", "--rm", "--pull", "never", "--network", "none",
+                         "--memory", "128m", "--entrypoint", "python", tag, "-c",
+                         "import ast,hashlib,sys; from pathlib import Path; "
+                         "b=Path('/app', sys.argv[1]).read_bytes(); ast.parse(b); "
+                         "print(hashlib.sha256(b).hexdigest())", name)
+            require(result.decode().strip() == expected, "Isolated session module check failed")
     paths = {}
     for role, tag in (("rollback", rollback_tag), ("candidate", candidate_tag)):
         frozen["services"][SERVICE]["image"] = tag
@@ -105,7 +115,7 @@ def freeze(folder, source_hash):
         paths[role] = digest(path.read_bytes())
     require(others == other_containers() and inspect(API)["Id"] == old["Id"], "Live topology changed")
     plan = folder / "plan.private.json"
-    write(plan, dict(before=before, old_id=old["Id"], source=source_hash, image=new_image["Id"],
+    write(plan, dict(before=before, old_id=old["Id"], source=sources, image=new_image["Id"],
                      others=others, compose=paths, tags={"candidate": candidate_tag, "rollback": rollback_tag},
                      drivers={name: digest((folder / name).read_bytes())
                               for name in ("publish-schema046-login.py", "publish-premium-v7911.py")}))

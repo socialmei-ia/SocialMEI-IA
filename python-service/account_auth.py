@@ -29,6 +29,8 @@ from contact_validation import validate_phone
 import settings
 
 COOKIE = "__Host-socialmei-session"
+SESSION_SECONDS = 24 * 60 * 60
+REMEMBERED_SESSION_SECONDS = 7 * SESSION_SECONDS
 HASHER = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 HASH_LIMIT = threading.BoundedSemaphore(2)
 DUMMY_HASH = HASHER.hash(secrets.token_urlsafe(32))
@@ -428,13 +430,24 @@ def throttle(address, action, *, timeout_seconds=None, login_peer=None):
                 )
 
 
-def issue_session(conn, user_id, workspace_id, response, remember):
+def issue_session(conn, user_id, workspace_id, response, remember, *, previous=None):
     token = secrets.token_urlsafe(48)
-    seconds = 7 * 86400 if remember else 86400
-    conn.execute(
-        "INSERT INTO socialmei.auth_sessoes (token_hash,user_id,workspace_id,expira_em) VALUES (%s,%s,%s,NOW()+make_interval(secs=>%s))",
-        (digest(token), user_id, workspace_id, seconds),
-    )
+    if previous is None:
+        seconds = REMEMBERED_SESSION_SECONDS if remember else SESSION_SECONDS
+        conn.execute(
+            "INSERT INTO socialmei.auth_sessoes (token_hash,user_id,workspace_id,expira_em) VALUES (%s,%s,%s,NOW()+make_interval(secs=>%s))",
+            (digest(token), user_id, workspace_id, seconds),
+        )
+    else:
+        seconds = int(previous["remaining_seconds"])
+        if seconds <= 0:
+            raise HTTPException(401, "Sessão expirada. Entre novamente.")
+        # Keep the original creation time so later rotations can infer the same cookie lifetime.
+        conn.execute(
+            "INSERT INTO socialmei.auth_sessoes "
+            "(token_hash,user_id,workspace_id,criada_em,expira_em) VALUES (%s,%s,%s,%s,%s)",
+            (digest(token), user_id, workspace_id, previous["criada_em"], previous["expira_em"]),
+        )
     response.set_cookie(
         COOKIE,
         token,
@@ -473,8 +486,15 @@ def login(payload: Login, request: Request, response: Response):
         if not user or not user["ativo"] or not valid:
             raise HTTPException(400, "E-mail ou senha inválidos.")
         cur.execute(
-            "SELECT workspace_id FROM socialmei.workspace_members WHERE user_id=%s ORDER BY criado_em,workspace_id LIMIT 1",
-            (user["id"],),
+            "WITH recent_workspace AS ("
+            "SELECT s.workspace_id FROM socialmei.auth_sessoes s "
+            "JOIN socialmei.workspace_members authorized USING (workspace_id,user_id) "
+            "WHERE s.user_id=%s "
+            "ORDER BY s.criada_em DESC,s.revogada_em DESC NULLS FIRST LIMIT 1"
+            ") SELECT m.workspace_id FROM socialmei.workspace_members m "
+            "LEFT JOIN recent_workspace r ON r.workspace_id=m.workspace_id "
+            "WHERE m.user_id=%s ORDER BY (r.workspace_id IS NOT NULL) DESC,m.criado_em,m.workspace_id LIMIT 1",
+            (user["id"], user["id"]),
         )
         membership = cur.fetchone()
         if not membership:

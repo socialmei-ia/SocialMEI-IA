@@ -1015,10 +1015,19 @@ window.SocialMEIV22 = (() => {
       form("Sair dos outros aparelhos", [field("password", "Senha atual", "", { req: 1 })], (v) =>
         request("/auth/sessions/revoke-others", "POST", { atual: v.password }),
       );
+    let signingOut = false;
     A.sair = () => {
-      auth.logout("/frontend/socialmei-app.html").catch(error);
+      if (signingOut) return false;
+      signingOut = true;
+      auth.logout().catch(error).finally(() => { signingOut = false; });
       return false;
     };
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest?.('.pop[data-for="me"] a[href="#/entrar"]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      A.sair();
+    }, true);
     render();
     root.hidden = false;
   }

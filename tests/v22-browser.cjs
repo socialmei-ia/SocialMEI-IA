@@ -53,6 +53,7 @@ async function run() {
       assert.equal(manifest.version, "7.9.11");
       for (const module of [
         "v22-entry-browser",
+        "auth-navigation-browser",
         "business-start-setup-browser",
         "landing-functional-polish-browser",
         "catalog-details-browser",
@@ -82,6 +83,7 @@ async function run() {
     }
     await runCase("v22-layout-browser", browser, origin);
     const entry = await runCase("v22-entry-browser", browser, origin);
+    await runCase("auth-navigation-browser", browser, origin);
     await runCase("v25-entry-browser", browser, origin);
     await runCase("frontend-recovery-browser", browser, origin);
     await runCase("identity-activation-browser", browser, origin);
@@ -220,10 +222,13 @@ async function run() {
     await content.locator("#d3 summary").click();
     await content.locator("#titulo").fill("Rascunho local V22");
     await content.locator("#d4 summary").click();
+    await content.locator("body").evaluate(() => document.fonts.ready);
     const saveDraft = content.getByRole("button", { name: "Salvar rascunho", exact: true });
     await saveDraft.evaluate((button) => button.scrollIntoView({ block: "center" }));
     await saveDraft.click();
-    await content.getByText("Rascunho salvo neste navegador.", { exact: true }).waitFor();
+    await content.locator("#sst").filter({ hasText: /^Rascunho salvo neste navegador\.$/ }).waitFor();
+    await content.getByRole("tab", { name: "Rascunhos", exact: true }).click();
+    await content.locator("#dg").getByText("Rascunho local V22", { exact: true }).waitFor();
     await page.evaluate(() => go("/negocio/clientes"));
     await page.getByRole("button", { name: "Novo cliente", exact: true }).click();
     assert(await page.locator("dialog[open]").isVisible());

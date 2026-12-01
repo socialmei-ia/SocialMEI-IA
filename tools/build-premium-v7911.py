@@ -15,6 +15,9 @@ TEXT_SUFFIXES = {".html", ".css", ".js", ".json", ".txt", ".svg", ".webmanifest"
 # These files bridge the ZIP's UI to real contracts. Every other packaged ZIP
 # file must match the original, including the entrypoint and CSS cascade.
 ZIP_ADAPTERS = {
+    "entrada.html",
+    "scripts/auth-store.js",
+    "scripts/entrada.js",
     "scripts/agenda-hours.js",
     "scripts/lia.js",
     "scripts/v22-agenda.js",

@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from psycopg.rows import dict_row
 
 from account_auth import (
-    COOKIE, Strict, current, digest, identity_in, issue_session,
+    COOKIE, REMEMBERED_SESSION_SECONDS, Strict, current, digest, identity_in, issue_session,
     normalize_email, public_identity, require_enabled, throttle,
 )
 from database import connect
@@ -122,7 +122,12 @@ def workspaces():
     with connect() as conn:
         conn.row_factory = dict_row
         records = conn.execute(
-            "SELECT w.id,w.nome,m.role "
+            "SELECT w.id,w.nome,m.role, CASE "
+            "WHEN length(w.configuracao->'instagram_profile'->>'avatar')<=2000000 "
+            "AND (w.configuracao->'instagram_profile'->>'avatar') "
+            "~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$' "
+            "THEN w.configuracao->'instagram_profile'->>'avatar' "
+            "ELSE NULL END AS logo "
             "FROM socialmei.workspace_members m JOIN socialmei.workspaces w "
             "ON w.id=m.workspace_id "
             "JOIN socialmei.auth_credenciais c ON c.user_id=m.user_id AND c.ativo "
@@ -154,12 +159,18 @@ def switch(payload: WorkspaceSelection, request: Request, response: Response):
         revoked = conn.execute(
             "UPDATE socialmei.auth_sessoes SET revogada_em=NOW() "
             "WHERE token_hash=%s AND user_id=%s AND workspace_id=%s "
-            "AND revogada_em IS NULL RETURNING user_id",
+            "AND revogada_em IS NULL AND expira_em>clock_timestamp() "
+            "RETURNING criada_em,expira_em,"
+            "EXTRACT(EPOCH FROM expira_em-criada_em) AS duration_seconds,"
+            "FLOOR(EXTRACT(EPOCH FROM expira_em-clock_timestamp())) AS remaining_seconds",
             (digest(token), user["id"], user["workspace_id"]),
         ).fetchone()
         if not revoked:
             raise HTTPException(401, "Sessão expirada. Entre novamente.")
-        new_token = issue_session(conn, user["id"], payload.workspace_id, response, False)
+        remember = revoked["duration_seconds"] == REMEMBERED_SESSION_SECONDS
+        new_token = issue_session(
+            conn, user["id"], payload.workspace_id, response, remember, previous=revoked,
+        )
         data = identity_in(conn, user["id"], payload.workspace_id)
         if not data:
             raise HTTPException(403, "Negócio indisponível.")

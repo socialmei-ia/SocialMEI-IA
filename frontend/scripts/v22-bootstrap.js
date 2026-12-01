@@ -6,6 +6,7 @@
   detailsStyle.href = "styles/v22-client-details.css";
   document.head.appendChild(detailsStyle);
   await auth.ready;
+  if (auth.navigating) return;
   if (auth.remote && !auth.current) {
     if (!auth.problem && localStorage.getItem("socialmei-auth-browser-scope")) return;
     location.replace("/frontend/entrada.html" + (location.hash ? "#/entrar" : ""));

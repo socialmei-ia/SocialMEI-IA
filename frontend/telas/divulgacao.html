@@ -907,6 +907,8 @@ details.st.done>summary .n{border-color:var(--ok);color:transparent;font-size:0;
  details.st{interpolate-size:allow-keywords}
  details.st::details-content{block-size:0;overflow:clip;transition:block-size .35s var(--ez),content-visibility .35s allow-discrete}
  details.st[open]::details-content{block-size:auto}
+ @media(prefers-reduced-motion:reduce){details.st::details-content{transition:none}}
+ html.emb.calm details.st::details-content{transition:none}
 }
 
 /* Dentro dos passos */

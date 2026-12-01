@@ -52,6 +52,9 @@ function setup(
       reload() {
         reloads++;
       },
+      replace(url) {
+        this.destination = url;
+      },
       ...entry,
     },
     URL,
@@ -214,7 +217,7 @@ test("logout clears presentation state and expired bootstrap cannot restore an a
   await ctx.auth.logout();
   assert.equal(ctx.auth.current, null);
   assert.equal(local.getItem("socialmei-theme-v1"), null);
-  assert.equal(ctx.reloads, 1);
+  assert.equal(ctx.location.destination, "/frontend/entrada.html#/");
   assert(ctx.auth.internalStorageKey("socialmei-account-state-1:1"));
   assert(ctx.auth.internalStorageKey("socialmei-auth-browser-scope"));
 });
@@ -234,7 +237,7 @@ test("confirmed logout leaves the app even when browser storage cannot archive l
   };
   await ctx.auth.logout();
   assert.equal(ctx.auth.current, null);
-  assert.equal(ctx.reloads, 1);
+  assert.equal(ctx.location.destination, "/frontend/entrada.html#/");
   assert.equal(local.getItem("socialmei-private-work"), "keep");
 });
 

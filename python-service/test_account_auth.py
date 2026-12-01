@@ -454,6 +454,80 @@ class AccountDatabaseTests(unittest.TestCase):
         remembered = self.login("admin@example.com", remember=True)
         self.assertIn("Max-Age=604800", remembered.login_response.headers["set-cookie"])
 
+    def switch_workspace(self, client, workspace_id):
+        response = client.post("/api/v1/auth/workspaces/switch", json={"workspace_id": workspace_id})
+        self.assertEqual(response.status_code, 200, response.text)
+        client.headers["X-SocialMEI-CSRF"] = response.json()["csrf_token"]
+        self.assertEqual(client.get("/api/v1/auth/session").json()["negocio"]["id"], workspace_id)
+        return response
+
+    def test_workspace_switch_keeps_cookie_mode_and_absolute_expiry(self):
+        shared = self.admin_client.identity["negocio"]["id"]
+        for remember, age in ((False, 43200), (True, 561600)):
+            with self.subTest(remember=remember):
+                address = f"rotate-{int(remember)}@example.com"
+                account = self.register(address)
+                own = account.identity["negocio"]["id"]
+                user_id = account.identity["usuario"]["id"]
+                with psycopg.connect(DB) as conn:
+                    conn.execute(
+                        "INSERT INTO socialmei.workspace_members(workspace_id,user_id,role) VALUES(%s,%s,'member')",
+                        (shared, user_id),
+                    )
+                client = self.login(address, remember=remember)
+                first_token = client.cookies.get(COOKIE)
+                with psycopg.connect(DB) as conn:
+                    initial = conn.execute(
+                        "UPDATE socialmei.auth_sessoes SET criada_em=criada_em-make_interval(secs=>%s),"
+                        "expira_em=expira_em-make_interval(secs=>%s) WHERE token_hash=%s "
+                        "RETURNING criada_em,expira_em",
+                        (age, age, digest(first_token)),
+                    ).fetchone()
+                for target in (shared, own):
+                    old_token = client.cookies.get(COOKIE)
+                    response = self.switch_workspace(client, target)
+                    new_token = client.cookies.get(COOKIE)
+                    self.assertNotEqual(old_token, new_token)
+                    cookie = response.headers["Set-Cookie"]
+                    for flag in ("HttpOnly", "Secure", "SameSite=lax", "Path=/"):
+                        self.assertIn(flag, cookie)
+                    if remember:
+                        max_age = next(part for part in cookie.split("; ") if part.startswith("Max-Age="))
+                        self.assertTrue(0 < int(max_age.split("=", 1)[1]) <= 43200)
+                    else:
+                        self.assertNotIn("Max-Age", cookie)
+                    with psycopg.connect(DB) as conn:
+                        self.assertEqual(conn.execute(
+                            "SELECT criada_em,expira_em FROM socialmei.auth_sessoes WHERE token_hash=%s",
+                            (digest(new_token),),
+                        ).fetchone(), initial)
+                        self.assertTrue(conn.execute(
+                            "SELECT revogada_em IS NOT NULL FROM socialmei.auth_sessoes WHERE token_hash=%s",
+                            (digest(old_token),),
+                        ).fetchone()[0])
+
+    def test_login_restores_last_authorized_workspace_after_logout(self):
+        address = "last-workspace@example.com"
+        client = self.register(address)
+        own = client.identity["negocio"]["id"]
+        user_id = client.identity["usuario"]["id"]
+        shared = self.admin_client.identity["negocio"]["id"]
+        with psycopg.connect(DB) as conn:
+            conn.execute(
+                "INSERT INTO socialmei.workspace_members(workspace_id,user_id,role) VALUES(%s,%s,'member')",
+                (shared, user_id),
+            )
+        self.switch_workspace(client, shared)
+        self.assertEqual(client.post("/api/v1/auth/logout").status_code, 204)
+        self.assertIsNone(client.get("/api/v1/auth/session").json())
+        resumed = self.login(address, remember=True)
+        self.assertEqual(resumed.identity["negocio"]["id"], shared)
+        with psycopg.connect(DB) as conn:
+            conn.execute("DELETE FROM socialmei.workspace_members WHERE workspace_id=%s AND user_id=%s",
+                         (shared, user_id))
+        self.assertIsNone(resumed.get("/api/v1/auth/session").json())
+        self.assertEqual(self.login(address).identity["negocio"]["id"], own)
+
     def test_invite_email_binding_expiry_reissue_and_no_privilege_escalation(self):
         token = self.invited()
         with psycopg.connect(DB) as conn:

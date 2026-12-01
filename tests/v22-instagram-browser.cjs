@@ -75,6 +75,7 @@ module.exports = async function (browser, origin) {
         return route.fulfill({
           json: {
             source: "server",
+            whatsapp: { configured: false, receiving_configured: false },
             instagram: {
               oauth_available: !["disabled", "forged-callback"].includes(mode),
               incoming_available: enabled || mode === "managed",
@@ -109,6 +110,7 @@ module.exports = async function (browser, origin) {
                 "wrong-scope",
               ].includes(mode),
             workspace_id: mode === "wrong-scope" ? 999 : 17,
+            connection_id: disconnected ? null : "verified-connection",
             username: ["managed", "expired", "missing-scopes", "wrong-scope"].includes(mode)
               ? "verified_test"
               : null,
@@ -172,42 +174,58 @@ module.exports = async function (browser, origin) {
               ? "#instagram=failed"
               : "#/config/integracoes"),
       );
-      await page.waitForFunction(
-        () => window.SocialMEIInstagram && SocialMEIInstagram.status.phase !== "loading",
-      );
-      const row = page
-        .locator(".sw")
-        .filter({ has: page.locator("b", { hasText: /^Instagram$/ }) });
-      await row.waitFor();
+      await page.waitForFunction(() => !!window.SocialMEIInstagram);
+      const row = page.locator('[data-hub-channel="instagram"]');
+      const expectedStage = {
+        disabled: "unconfigured",
+        connected: "connected",
+        "forged-callback": "unconfigured",
+        "successful-callback": "connected",
+        managed: "operational",
+        expired: "error",
+        "missing-scopes": "error",
+        "wrong-scope": "error",
+      }[mode] || "configured";
+      await row.and(page.locator('[data-stage="' + expectedStage + '"]')).waitFor();
       assert.equal(
-        await page.evaluate(() => SocialMEIInstagram.status.connected),
+        await page.evaluate(() => SocialMEIConnections.facts.instagram().connected),
         ["connected", "successful-callback", "managed"].includes(mode),
       );
       if (["managed", "expired", "missing-scopes", "wrong-scope"].includes(mode)) {
-        await page.evaluate(() => SocialMEIInstagram.details());
-        const dialog = page.locator("dialog[open]");
-        const copy = await dialog.innerText();
+        await row.getByRole("button", { name: "Detalhes", exact: true }).click();
+        const dialog = page.getByRole("dialog", { name: "Instagram", exact: true });
         if (mode === "wrong-scope") {
-          assert(!copy.includes("verified_test"));
-          assert.equal(await page.evaluate(() => SocialMEIInstagram.status.phase), "error");
+          assert(!(await dialog.innerText()).includes("verified_test"));
+          assert.equal(await page.evaluate(() => SocialMEIConnections.snapshot.ig), null);
+          assert.equal(await page.evaluate(async () => (await SocialMEIInstagram.refresh()).phase), "error");
         } else {
-          assert(copy.includes("@verified_test"));
-          assert(copy.includes("Negócio de teste"));
+          await dialog.getByText("@verified_test (confirmado pelo servidor)", { exact: true }).waitFor();
+          assert((await dialog.innerText()).includes("Negócio de teste"));
           if (mode === "managed") {
-            assert(copy.includes("Recebendo mensagens"));
-            assert(copy.includes("vence em breve"));
+            await dialog.getByText("Recebendo", { exact: true }).waitFor();
+            assert((await dialog.innerText()).includes("vence em breve"));
             await page.screenshot({
               path: path.join(output, "verified-management-mobile.png"),
               fullPage: true,
             });
-            await dialog.locator("[data-ig-action=disconnect]").click();
+            await dialog.getByRole("tab", { name: "Técnico", exact: true }).click();
+            await dialog.locator("summary").click();
+            await dialog.locator('[data-hub-action="instagram:disconnect"]').click();
+            const confirm = page.getByRole("dialog", { name: "Desconectar este canal? (Instagram)" });
+            const disconnect = confirm.getByRole("button", { name: "Desconectar", exact: true });
+            assert(await disconnect.isDisabled());
             assert.equal(posts.length, 0);
-            await page.locator("dialog[open] [data-ig-action=disconnect-confirm]").click();
-            await page.waitForFunction(() => !SocialMEIInstagram.status.connected);
+            await confirm.getByRole("checkbox").check();
+            await disconnect.click();
+            await row.and(page.locator('[data-stage="configured"]')).waitFor();
             assert.deepEqual(posts, ["/instagram/meta/connection/disconnect"]);
           } else {
-            assert(copy.includes("Requer atenção"));
-            assert(!copy.includes("Recebendo mensagens"));
+            const reason = mode === "expired"
+              ? "A autorização do Instagram expirou"
+              : "Permissões incompletas";
+            await dialog.getByText(reason, { exact: true }).waitFor();
+            assert.equal(await dialog.getByText("Recebendo", { exact: true }).count(), 0);
+            assert.equal(posts.length, 0);
           }
         }
         assert.deepEqual(errors, []);
@@ -269,28 +287,30 @@ module.exports = async function (browser, origin) {
           const frame = page.frameLocator("#v iframe");
           await frame.locator("#dock button").nth(3).click();
           await frame.getByRole("button", { name: "Conectar Instagram", exact: true }).click();
-        } else await row.getByRole("button", { name: "Conectar Instagram", exact: true }).click();
-        if (mode !== "member") {
-          await page.getByRole("heading", { name: "Vincular Instagram" }).waitFor();
-          assert.match(await page.locator("dialog[open]").innerText(), /Negócio de teste/);
+        } else if (mode !== "member") await row.getByRole("button", { name: "Conectar Instagram", exact: true }).click();
+        if (mode === "member") {
+          assert(await row.getByRole("button", { name: "Conectar Instagram", exact: true }).isDisabled());
           assert.equal(posts.length, 0);
-          await page.locator("dialog[open] [data-ig-action=authorize]").click();
+          assert.deepEqual(errors, []);
+          assert.deepEqual(external, []);
+          continue;
         }
+        await page.getByRole("heading", { name: "Vincular Instagram" }).waitFor();
+        assert.match(await page.locator("dialog[open]").innerText(), /Negócio de teste/);
+        assert.equal(posts.length, 0);
+        await page.locator("dialog[open] [data-ig-action=authorize]").click();
         if (["connect", "connect-frame"].includes(mode)) {
           await page.waitForURL("https://www.instagram.com/oauth/authorize?**");
           assert.equal(new URL(page.url()).searchParams.get("state"), state);
           assert.equal(posts.length, 1);
         } else {
-          await page
-            .getByText(
-              "Não foi possível iniciar a autorização. Confira a sessão e a configuração com o responsável.",
-              { exact: true },
-            )
-            .waitFor();
-          await page.locator("dialog[open] [role=alert]").waitFor();
-          assert(!(await page.locator("dialog[open]").innerText()).includes("PRIVATE-DIAGNOSTIC"));
+          await page.getByText("Não foi possível iniciar a autorização.", { exact: true }).waitFor();
+          const dialog = page.getByRole("dialog", { name: "Conexão do Instagram", exact: true });
+          await dialog.getByRole("alert").waitFor();
+          assert(!(await dialog.innerText()).includes("PRIVATE-DIAGNOSTIC"));
+          assert.equal(await page.locator("dialog[open]").count(), 1);
           assert.equal(new URL(page.url()).origin, origin);
-          assert.equal(posts.length, mode === "member" ? 0 : 1);
+          assert.equal(posts.length, 1);
           assert.deepEqual(external, []);
         }
       } else {
@@ -358,6 +378,17 @@ module.exports = async function (browser, origin) {
         );
       }
       assert.deepEqual(errors, []);
+    } catch (error) {
+      const ui = await page.evaluate(() => ({
+        route: location.hash,
+        phase: window.SocialMEIInstagram?.status.phase,
+        config: window.SocialMEIConnections?.snapshot.phase,
+        frames: [...document.querySelectorAll("iframe")].map((frame) => ({
+          cards: frame.contentDocument?.getElementById("cg")?.innerText,
+          title: frame.contentDocument?.title,
+        })),
+      }));
+      throw new Error("Instagram mode: " + mode + " " + JSON.stringify(ui), { cause: error });
     } finally {
       await page.close();
     }

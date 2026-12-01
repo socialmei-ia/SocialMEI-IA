@@ -47,7 +47,16 @@
     setAutomation: "Liga ou desliga respostas automáticas autorizadas.",
     webhookHealth: "Informa se o Instagram está entregando mensagens.",
   };
-  const adapters = { whatsapp: {}, instagram: {} };
+  const adapters = {
+    whatsapp: {},
+    instagram: {
+      async disconnect() {
+        const result = await host.request("/instagram/meta/connection/disconnect", "POST", {});
+        if (result?.status !== "disconnected") throw Error("O servidor não confirmou a desconexão.");
+        return result;
+      },
+    },
+  };
   function register(channel, impl) {
     if (!SLOTS[channel] || !impl || typeof impl !== "object") throw Error("Adaptador inválido.");
     for (const [name, fn] of Object.entries(impl)) {
@@ -83,6 +92,7 @@
   }
   const validCatalog = (c) => isBool(c?.enabled) && Array.isArray(c.channels);
   const validIg = (c) => c?.workspace_id === workspace() && ["connected", "disconnected", "expired"].includes(c.status);
+  const verifiedUsername = (value) => typeof value === "string" && /^[A-Za-z0-9._]{1,30}$/.test(value) ? value : null;
 
   async function load(force = false) {
     if (state.owner !== scope()) resetContext();
@@ -108,7 +118,9 @@
         catch (e) { next.errors.ig = e?.status || "rede"; }
       }
       const igConnected = next.ig?.status === "connected" && next.ig.credential_available === true;
-      if (igConnected && next.ready?.instagram.publishing_available === true && !stale()) {
+      const username = verifiedUsername(next.ig?.username);
+      if (username) next.igAccount = { username };
+      if (!username && igConnected && next.ready?.instagram.publishing_available === true && !stale()) {
         try { const a = await get("/instagram/publishing/account"); if (typeof a?.username === "string" && /^[A-Za-z0-9._]{1,30}$/.test(a.username)) next.igAccount = a; }
         catch { /* perfil fica "não confirmado" */ }
       }
@@ -153,7 +165,8 @@
     const r = s.ready?.instagram, c = s.ig;
     const oauth = r ? r.oauth_available : null;
     const status = c ? c.status : null;
-    const connected = status === "connected" && c.credential_available === true;
+    const missing = Array.isArray(c?.missing_scopes) && c.missing_scopes.length > 0;
+    const connected = status === "connected" && c.credential_available === true && !missing;
     const issues = [];
     const add = (level, text, title, fix) => issues.push({ level, text, title, fix });
     if (s.errors.ready) add("err", "Não foi possível consultar a configuração no servidor (" + s.errors.ready + ").", "Não conseguimos falar com o servidor", "Confira sua internet e toque em Consultar novamente. Código: " + s.errors.ready + ".");
@@ -161,6 +174,8 @@
     if (s.errors.ig) add("err", "Não foi possível consultar a conexão (" + s.errors.ig + ").", "Não conseguimos ver a conexão do Instagram", "Toque em Consultar novamente. Código: " + s.errors.ig + ".");
     if (status === "expired") add("err", "A credencial expirou. Reconecte a conta para voltar a receber e responder Direct.", "A autorização do Instagram expirou", "Toque em Reconectar Instagram e autorize de novo para voltar a receber e responder Direct.");
     if (status === "connected" && c.credential_available !== true) add("err", "A conexão consta como ativa, mas a credencial não está disponível no servidor. Reconecte a conta.", "A conexão está incompleta", "A conta consta como conectada, mas falta a credencial no servidor. Reconecte o Instagram.");
+    if (missing) add("err", "A Meta não concedeu todas as permissões solicitadas.", "Permissões incompletas", "Autorize a conta novamente para conceder as permissões solicitadas.");
+    if (connected && c.renewal?.expiring_soon === true) add("warn", "A autorização vence em breve.", "A autorização vence em breve", "Renove a credencial antes da data de validade.");
     if (connected && r && !r.incoming_available) add("warn", "O recebimento de Direct está desativado no servidor.", "O recebimento de Direct está desligado", "A conta está conectada, mas o servidor não está recebendo Direct. Peça ao responsável para ligar.");
     const overall = !r ? "unknown" : connected ? "ok" : oauth ? "partial" : "off";
     const connecting = !!busy && busy.startsWith("instagram:");
@@ -276,9 +291,15 @@
   async function runAdapter(channel, name) {
     const fn = adapters[channel][name];
     if (!fn || busy || !canManage()) return;
+    const owner = scope(), workspaceId = workspace();
+    const connection = name === "disconnect" && channel === "instagram"
+      ? state.ig?.connection_id : null;
+    if (name === "disconnect" && channel === "instagram" && !connection) return;
     const c = CONFIRM[name];
     if (c && !(await confirmDialog({ ...c, title: c.title + " (" + (channel === "whatsapp" ? "WhatsApp" : "Instagram") + ")" }))) return;
-    const owner = scope(), key = channel + ":" + name, tok = ++busyTok, workspaceId = workspace();
+    if (owner !== scope() || busy || !canManage() ||
+        (connection && (state.ig?.connection_id !== connection || state.ig.status !== "connected"))) return;
+    const key = channel + ":" + name, tok = ++busyTok;
     busy = key; notice = { text: SLOTS[channel][name] + "…", kind: "" }; paint();
     try {
       const result = await fn({ workspaceId });
@@ -532,7 +553,7 @@
   }
   function tecnicoPanel(ch, f) {
     const box = node("div", "sm-hub-dbody");
-    box.append(actionRows(ch, canManage() && (ch === "whatsapp" || f.connected)));
+    box.append(actionRows(ch, canManage() && (ch === "whatsapp" || (f.connected && !!state.ig?.connection_id))));
     const ul = node("ul", "sm-hub-levels"), company = host.identity?.negocio;
     if (ch === "whatsapp") {
       if (f.channels.length) {
@@ -550,7 +571,7 @@
       const authText = f.status === "connected" ? (f.connected ? "Autenticado" : "Credencial indisponível") : f.status === "expired" ? "Credencial expirada" : f.status === "disconnected" ? "Não conectado" : "Não verificado";
       const authKind = f.connected ? "ok" : f.status === "expired" || (f.status === "connected" && !f.connected) ? "err" : f.status ? "off" : "unknown";
       ul.append(level("Autenticação", authKind, authText, f.oauth === false ? "Aplicativo Meta não configurado no servidor." : ""));
-      ul.append(level("Perfil conectado", state.igAccount ? "ok" : "unknown", state.igAccount ? "@" + state.igAccount.username : "Não confirmado", state.igAccount ? "Confirmado pelo servidor." : "O perfil só é exibido quando o servidor o confirma (exige conexão ativa e publicação habilitada)."));
+      ul.append(level("Perfil conectado", state.igAccount ? "ok" : "unknown", state.igAccount ? "@" + state.igAccount.username : "Não confirmado", state.igAccount ? "Confirmado pelo servidor." : "O perfil só é exibido quando o servidor o confirma neste negócio."));
       box.append(ul);
       const perms = node("div", "sm-hub-perms"); perms.append(node("strong", "", "Permissões solicitadas na autorização"));
       const pl = node("ul"); PERMS.forEach(([, label]) => pl.append(node("li", "", label))); perms.append(pl);

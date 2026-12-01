@@ -73,7 +73,7 @@ def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media
     if inbox_fixes:
         destinations.update(API_INBOX_FIXES)
     if login_p0:
-        destinations.add("/app/account_auth.py")
+        destinations.update(("/app/account_auth.py", "/app/report_collaboration.py"))
     if whatsapp_media or media_commercial:
         destinations.update(MENU_MEDIA_FILES)
     if instagram_media_ai:
@@ -98,7 +98,7 @@ def build(role, entry, *, gateway_fixes=False, inbox_fixes=False, whatsapp_media
             source = premium.get(name, ROOT / role / rel)
             if gateway_fixes and name in GATEWAY_FIXES:
                 source = REPO / name.removeprefix('/srv/')
-            if (inbox_fixes and name in API_INBOX_FIXES) or (login_p0 and name == "/app/account_auth.py"):
+            if (inbox_fixes and name in API_INBOX_FIXES) or (login_p0 and name in ("/app/account_auth.py", "/app/report_collaboration.py")):
                 source = REPO / 'python-service' / Path(name).name
             if (whatsapp_media or media_commercial) and name in MENU_MEDIA_FILES:
                 source = REPO / 'python-service' / Path(name).name

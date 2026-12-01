@@ -134,6 +134,7 @@
     location.hash = h;
   }
   function router(primeira) {
+    if (!authSettled) return;
     var r = rota();
     if (remote && r === "comecar" && (!authSettled || !account.auth.current)) {
       mostrar("auth");
@@ -826,7 +827,7 @@
       button.setAttribute("aria-busy", "true");
       try {
         await account.ready;
-        await account.login({ email: m, senha: p });
+        await account.login({ email: m, senha: p, lembrar: $("#keepSession").checked });
       } catch (error) {
         erro("ePassLe", error.message, "ePassL");
       } finally {
@@ -2262,6 +2263,17 @@
 
   if (remote)
     account.ready.then(async function () {
+      if (account.auth.navigating) return;
+      var user = account.auth.current;
+      var entry = rota();
+      if (user && (!entry || entry === "entrar")) {
+        location.replace("/frontend/socialmei-app.html#/inicio");
+        return;
+      }
+      if (!user || entry !== "comecar") {
+        authSettled = true;
+        router(false);
+      }
       try {
         var policy = await account.auth.request("/auth/registration");
         if (policy.mode === "invite" && !$("#cInvite")) {
@@ -2274,7 +2286,6 @@
       } catch (error) {
         $("#forgotMsg").textContent = error.message;
       }
-      var user = account.auth.current;
       if (user) {
         perfil = {
           nome: user.usuario.nome,
@@ -2315,9 +2326,11 @@
           toast(error.message || "Não foi possível carregar o perfil.");
         }
       }
-      authSettled = true;
-      obEstado = null;
-      router(false);
+      if (!authSettled) {
+        authSettled = true;
+        obEstado = null;
+        router(false);
+      }
     });
 
   // Production uses authenticated PostgreSQL accounts. Demo copy remains only
@@ -2390,6 +2403,7 @@
       );
     });
   }
+  if (remote) $("#keepSessionLabel").hidden = false;
   atualizarTextosDeContaReal();
   aplicarTema();
   aplicarCalmo();

@@ -18,9 +18,6 @@
     started = false,
     igDlg = null,
     view = {};
-  /* v7.6.1: sem linha "Instagram" para pintar, não consulta sozinho (connect/renew/refresh continuam consultando sob demanda) */
-  const wantsRows = () => [...document.querySelectorAll(".sw, #cg .cn")].some((row) => row.querySelector("b")?.textContent.trim() === "Instagram");
-  const ensure = () => { if (!started && wantsRows()) refresh(); };
   const bound = new WeakSet(),
     frames = new WeakSet();
   const scope = () => `${host.identity?.usuario.id}:${host.identity?.negocio.id}`;
@@ -62,6 +59,7 @@
     const rows = [...doc.querySelectorAll(".sw, #cg .cn")];
     for (const row of rows) {
       if (row.querySelector("b")?.textContent.trim() !== "Instagram") continue;
+      if (!started) void refresh();
       const badge = row.querySelector(".chip, .st2");
       text(badge, label());
       if (badge?.matches(".chip")) {
@@ -104,7 +102,10 @@
         event.stopImmediatePropagation();
         if (busy) return;
         if (button.dataset.igAction === "connect") connect();
-        else if (button.dataset.igAction === "authorize") connect(button.dataset.igScope);
+        else if (button.dataset.igAction === "authorize") {
+          button.closest("dialog")?.close();
+          connect(button.dataset.igScope);
+        }
         else if (button.dataset.igAction === "renew") renew();
         else if (button.dataset.igAction === "refresh") {
           const open = igDlg?.dlg.open;
@@ -151,7 +152,8 @@
           connection_expired = false;
         if (ready.instagram.oauth_available) {
           const connection = await host.request("/instagram/meta/status");
-          if (!["connected", "disconnected", "expired"].includes(connection?.status))
+          if (connection?.workspace_id !== host.identity?.negocio.id ||
+              !["connected", "disconnected", "expired"].includes(connection.status))
             throw Error("Invalid connection");
           connected = connection.status === "connected" && connection.credential_available === true;
           connection_expired = connection.status === "expired";
@@ -497,7 +499,6 @@
   render = () => {
     previousRender();
     paintAll();
-    ensure();
   };
   window.SocialMEIInstagram = {
     refresh,
@@ -519,7 +520,5 @@
   delete window.__socialmeiInstagramCallbackOutcome;
   if (legacyReturn) go("/config/integracoes");
   paintAll();
-  (callbackOutcome || wantsRows() ? refresh() : Promise.resolve()).then(() => {
-    if (callbackOutcome) details(undefined, undefined, callbackOutcome === "failed" ? "callback_failed" : undefined);
-  });
+  if (callbackOutcome) refresh().then(() => details(undefined, undefined, callbackOutcome === "failed" ? "callback_failed" : undefined));
 })();
