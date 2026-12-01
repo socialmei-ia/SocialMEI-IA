@@ -153,7 +153,8 @@ module.exports = async (browser, origin) => {
     await second.reload();
     await second.waitForFunction(() => window.SocialMEIV22?.identity?.negocio.id === 18);
     assert(second.url().endsWith("#/config/conta"));
-    assert.equal(await second.locator("html").getAttribute("data-theme"), "dark");
+    // The server preferences finish loading after the session identity is set.
+    await second.locator('html[data-theme="dark"]').waitFor({ state: "attached" });
     const other = await reopened.newPage();
     await other.goto(origin + "/frontend/socialmei-app.html#/agenda");
     await other.waitForFunction(() => window.SocialMEIV22?.identity?.negocio.id === 18);
