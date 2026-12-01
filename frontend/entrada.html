@@ -40,7 +40,8 @@
 document.documentElement.dataset.theme=d?'dark':'light';if(localStorage.getItem('smei-calm')==='1')document.documentElement.classList.add('calm');
 var c=localStorage.getItem('smei-brand'),m={v:'#0e7a43',r:'#6a46d9',k:'#c2185b',l:'#a64a08',g:'#334155'};if(m[c])document.documentElement.style.setProperty('--brand',m[c])}catch(e){}})();
 </script>
-<link rel="stylesheet" href="styles/lia.css"></head>
+<link rel="stylesheet" href="styles/lia.css">
+<noscript><style>#v-site[hidden]{display:block!important}</style></noscript></head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
@@ -75,7 +76,7 @@ var c=localStorage.getItem('smei-brand'),m={v:'#0e7a43',r:'#6a46d9',k:'#c2185b',
 </svg>
 
 <!-- ============ SITE (landing) ============ -->
-<div id="v-site" data-view="site">
+<div id="v-site" data-view="site" hidden>
  <header class="nav" id="nav">
   <div class="nav-in">
    <a class="brand" href="#/" aria-label="SocialMEI.IA, início"><img class="logo-c" src="assets/logo-socialmei.png" alt="" width="58" height="48"><span class="sr">SocialMEI.IA</span></a>
@@ -532,6 +533,7 @@ var c=localStorage.getItem('smei-brand'),m={v:'#0e7a43',r:'#6a46d9',k:'#c2185b',
      <div class="fld"><label for="eMailL">E-mail</label><input class="in" id="eMailL" type="email" autocomplete="email" placeholder="voce@exemplo.com" aria-describedby="eMailLe sMailL"><div class="hint mailhint" id="sMailL" role="status" aria-live="polite"></div><div class="err" id="eMailLe" role="alert"></div></div>
      <div class="fld"><label for="ePassL">Senha</label><div class="pw"><input class="in" id="ePassL" type="password" autocomplete="current-password" placeholder="Sua senha" aria-describedby="ePassLe"><button type="button" data-pw="ePassL" aria-controls="ePassL" aria-pressed="false">Mostrar</button></div><div class="hint caps" id="caps_ePassL" role="status" hidden>Caps Lock está ligado: as letras saem em maiúsculas.</div><div class="err" id="ePassLe" role="alert"></div></div>
      <div style="margin-top:8px;text-align:right"><button class="lk" type="button" id="forgot">Esqueci minha senha</button></div>
+     <label class="chk" id="keepSessionLabel" hidden><input type="checkbox" id="keepSession" checked><span>Manter minha sessão neste navegador por até 7 dias</span></label>
      <div class="hint" id="forgotMsg" role="status" aria-live="polite"></div>
       <button class="btn lg form-b" type="submit" data-busy="Entrando…">Entrar no SocialMEI</button>
      <button class="btn o form-b" type="button" id="waOpen" style="margin-top:12px">Entrar com código no WhatsApp</button>
@@ -551,6 +553,7 @@ var c=localStorage.getItem('smei-brand'),m={v:'#0e7a43',r:'#6a46d9',k:'#c2185b',
      <p class="m" style="margin-top:18px;text-align:center"><button class="lk" type="button" id="waBack">Voltar para e-mail e senha</button></p>
     </form>
     <p class="m" style="margin-top:20px;text-align:center">Ainda não tem conta? <button class="lk" type="button" data-tab="cadastro">Criar conta grátis</button></p>
+    <p class="m" style="margin-top:12px;text-align:center"><a href="#/" class="lk">Voltar ao início</a></p>
    </section>
 
    <section id="panR" aria-label="Recuperar senha" hidden>

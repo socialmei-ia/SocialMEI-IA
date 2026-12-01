@@ -40,6 +40,23 @@ const SocialMEIAuth = (() => {
     problem = "",
     base = "";
   const scopeKey = "socialmei-auth-browser-scope";
+  const home = "/frontend/entrada.html#/";
+  const loginPage = "/frontend/entrada.html#/entrar";
+  const protectedPage = /^\/frontend\/(?:socialmei-app|relatorios-leitura|admin)\.html$/;
+  function forgetSession(destination) {
+    invalidate();
+    try {
+      bindBrowser(null);
+    } catch (_) {
+      // Even if the archive cannot be saved, notify other tabs to discard the session.
+      try {
+        localStorage.removeItem(scopeKey);
+      } catch (_) {}
+    }
+    const root = window.document?.documentElement;
+    if (root) root.style.visibility = "hidden";
+    location.replace(destination);
+  }
   const pending = new Set();
   let revision = 0;
   let transitioning = false;
@@ -154,6 +171,13 @@ const SocialMEIAuth = (() => {
                     : "Não foi possível concluir. Confira os dados e tente novamente.",
         );
         error.status = response.status;
+        if (
+          response.status === 401 &&
+          current &&
+          path !== "/auth/logout" &&
+          protectedPage.test(location.pathname)
+        )
+          forgetSession(loginPage);
         throw error;
       }
       return body;
@@ -198,6 +222,7 @@ const SocialMEIAuth = (() => {
       const session = await request("/auth/session");
       const value = session === null ? null : identity(session);
       if (bindBrowser(value) && !recoveryEntry) {
+        transitioning = true;
         location.reload();
         return null;
       }
@@ -216,9 +241,20 @@ const SocialMEIAuth = (() => {
         current &&
         localStorage.getItem(scopeKey) !== currentScope()
       ) {
+        if (!localStorage.getItem(scopeKey)) {
+          forgetSession(home);
+          return;
+        }
         invalidate();
         location.reload();
       }
+    });
+    window.addEventListener("pagehide", () => {
+      const root = window.document?.documentElement;
+      if (root) root.style.visibility = "hidden";
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) location.reload();
     });
   }
   return {
@@ -230,6 +266,9 @@ const SocialMEIAuth = (() => {
     internalStorageKey: internal,
     get current() {
       return current;
+    },
+    get navigating() {
+      return transitioning;
     },
     get problem() {
       return problem;
@@ -258,16 +297,7 @@ const SocialMEIAuth = (() => {
       } catch (error) {
         if (error.status !== 401) throw error;
       }
-      invalidate();
-      try {
-        bindBrowser(null);
-      } catch (_) {
-        // A revoked session must leave the app even if local storage cannot archive drafts.
-        // Existing local work remains in place for the next verified bootstrap to handle.
-        problem = "Você saiu. Confira o espaço do navegador antes de entrar novamente.";
-      }
-      if (destination) location.replace(destination);
-      else location.reload();
+      forgetSession(home);
     },
   };
 })();
