@@ -224,9 +224,34 @@ async function run() {
     await content.locator("#d4 summary").click();
     await content.locator("body").evaluate(() => document.fonts.ready);
     const saveDraft = content.getByRole("button", { name: "Salvar rascunho", exact: true });
-    await saveDraft.evaluate((button) => button.scrollIntoView({ block: "center" }));
-    await saveDraft.click();
-    await content.locator("#sst").filter({ hasText: /^Rascunho salvo neste navegador\.$/ }).waitFor();
+    await saveDraft.scrollIntoViewIfNeeded();
+    // Playwright's iframe click offset omits the shell's CSS zoom. Use rendered
+    // coordinates and verify the hit in both documents before the real mouse click.
+    const pointer = await saveDraft.evaluate((button) => {
+      const frame = window.frameElement;
+      const bounds = frame.getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      return {
+        x: bounds.left + ((frame.clientLeft + x) * bounds.width) / frame.offsetWidth,
+        y: bounds.top + ((frame.clientTop + y) * bounds.height) / frame.offsetHeight,
+        hit: button.contains(document.elementFromPoint(x, y)),
+      };
+    });
+    assert(pointer.hit, "The save button must receive the pointer inside the editor");
+    assert(
+      await page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y) === document.querySelector("#v iframe"),
+        pointer,
+      ),
+      "The editor iframe must receive the pointer inside the app",
+    );
+    await page.mouse.click(pointer.x, pointer.y);
+    await content
+      .locator("#sst")
+      .filter({ hasText: /^Rascunho salvo neste navegador\.$/ })
+      .waitFor();
     await content.getByRole("tab", { name: "Rascunhos", exact: true }).click();
     await content.locator("#dg").getByText("Rascunho local V22", { exact: true }).waitFor();
     await page.evaluate(() => go("/negocio/clientes"));
