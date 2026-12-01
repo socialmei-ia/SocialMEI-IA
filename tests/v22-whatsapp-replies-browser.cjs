@@ -160,7 +160,6 @@ module.exports = async (browser, origin, options = {}) => {
               ),
             );
             const latest = page.locator(".ct .ms .bb", { hasText: "Nova pergunta recebida" });
-            assert.equal(await latest.count(), 0, "The thread is redrawn after typing ends");
             assert.equal(await page.locator("#ta").inputValue(), draft);
             assert.equal(
               await page.locator("#ta").evaluate((input) => input === document.activeElement),

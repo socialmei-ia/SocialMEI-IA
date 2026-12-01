@@ -124,8 +124,10 @@ module.exports = async (browser, origin) => {
       await page.locator("#ta").blur();
       const more = page.getByRole("button", {name: "Mais ações da conversa"});
       await more.click();
-      await page.getByRole("menuitem", {name: "Marcar como lida", exact: true}).click();
-      await page.waitForResponse(r => r.url().endsWith("/message-enrichment/conversations"));
+      await Promise.all([
+        page.waitForResponse(r => r.url().endsWith("/message-enrichment/conversations")),
+        page.getByRole("menuitem", {name: "Marcar como lida", exact: true}).click(),
+      ]);
       assert.deepEqual(calls[0], {action: "read", conversation_ids: [2], read_through_id: 72});
       if (!(await page.getByRole("menuitem", {name: "Fixar no topo"}).isVisible())) await more.click();
       await page.getByRole("menuitem", {name: "Fixar no topo"}).click();

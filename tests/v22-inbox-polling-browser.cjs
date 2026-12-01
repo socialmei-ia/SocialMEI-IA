@@ -111,7 +111,7 @@ module.exports = async function (browser, origin) {
           messages: [message(21, "Outra conversa recebida")],
         },
       ];
-      await page.clock.fastForward(30001);
+      await page.clock.fastForward(6001);
       await page.locator(".ct .ms .bb", { hasText: "Nova mensagem via polling" }).waitFor();
       assert.equal(reads, 2);
       assert.equal(capabilitiesReads, 1, "Capabilities are not queried on every poll");
