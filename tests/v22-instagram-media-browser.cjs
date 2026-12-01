@@ -73,11 +73,16 @@ module.exports = async (browser, origin) => {
           return route.fulfill({ json: { mode: "disabled" } });
         if (path === "/integrations/readiness")
           return route.fulfill({
-            json: { source: "server", whatsapp: { configured: false, receiving_configured: false },
-                    instagram: { oauth_available: true, incoming_available: true } },
+            json: {
+              source: "server",
+              whatsapp: { configured: false, receiving_configured: false },
+              instagram: { oauth_available: true, incoming_available: true },
+            },
           });
         if (path === "/instagram/meta/status")
-          return route.fulfill({ json: { status: "connected", credential_available: true } });
+          return route.fulfill({
+            json: { workspace_id: 17, status: "connected", credential_available: true },
+          });
         if (path === "/instagram/media") {
           requests++;
           assert.equal(request.headers()["x-socialmei-identity"], "91:17");
