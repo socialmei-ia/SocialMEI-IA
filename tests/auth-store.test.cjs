@@ -403,3 +403,29 @@ test("HTTP status remains available when the server sends no readable detail", a
     (error) => error.status === 403 && /permissão/.test(error.message),
   );
 });
+
+test("a revoked protected session redirects and invalidates the current identity", async () => {
+  const local = storage({ "socialmei-auth-browser-scope": "1:1" });
+  const ctx = setup(
+    (url) => (url.endsWith("/auth/session") ? reply(identity(1)) : reply({}, 401)),
+    undefined,
+    local,
+  );
+  await ctx.auth.ready;
+  await assert.rejects(ctx.auth.request("/workspaces"), (error) => error.status === 401);
+  assert.equal(ctx.auth.current, null);
+  assert.equal(ctx.location.destination, "/frontend/entrada.html#/entrar");
+});
+
+test("a protected document restored from page history revalidates before revealing data", async () => {
+  const ctx = setup(
+    () => reply(identity(1)),
+    undefined,
+    storage({ "socialmei-auth-browser-scope": "1:1" }),
+  );
+  await ctx.auth.ready;
+  ctx.events.pageshow({ persisted: false });
+  assert.equal(ctx.reloads, 0);
+  ctx.events.pageshow({ persisted: true });
+  assert.equal(ctx.reloads, 1);
+});

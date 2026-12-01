@@ -85,7 +85,7 @@ module.exports = async (browser, origin) => {
       }
       const fixtures = {
         "/api/v1/auth/registration": { mode: "open" },
-        "/api/v1/auth/preferences": { preferences: { theme: "escuro" }, revision: 0 },
+        "/api/v1/auth/preferences": { preferences: { theme: "dark" }, revision: 0 },
         "/api/v1/workspace-profile": { profile: null, revision: 0 },
         "/api/v1/message-enrichment/capabilities": { mode: "disabled" },
       };
@@ -153,6 +153,7 @@ module.exports = async (browser, origin) => {
     await second.reload();
     await second.waitForFunction(() => window.SocialMEIV22?.identity?.negocio.id === 18);
     assert(second.url().endsWith("#/config/conta"));
+    assert.equal(await second.locator("html").getAttribute("data-theme"), "dark");
     const other = await reopened.newPage();
     await other.goto(origin + "/frontend/socialmei-app.html#/agenda");
     await other.waitForFunction(() => window.SocialMEIV22?.identity?.negocio.id === 18);
@@ -160,7 +161,11 @@ module.exports = async (browser, origin) => {
     await second.getByRole("menuitem", { name: "Sair", exact: true }).click();
     await second.waitForURL("**/frontend/entrada.html#/");
     await second.locator("#v-site").waitFor();
-    await other.waitForURL("**/frontend/entrada.html#/");
+    await other.waitForURL(/\/frontend\/entrada\.html#\/(?:entrar)?$/);
+    await other.waitForFunction(() =>
+      window.SocialMEIAuth?.ready.then(() => !window.SocialMEIAuth.current),
+    );
+    assert.equal(await other.getByText("Usuario protegido", { exact: true }).count(), 0);
     assert.equal(logouts, 1);
     assert.equal(
       (await reopened.cookies()).some(({ name }) => name === "__Host-socialmei-session"),
