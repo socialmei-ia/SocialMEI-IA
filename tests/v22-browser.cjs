@@ -71,44 +71,53 @@ async function run() {
       }
       return;
     }
-    await require("./v22-layout-browser.cjs")(browser, origin);
-    const entry = await require("./v22-entry-browser.cjs")(browser, origin);
-    await require("./v25-entry-browser.cjs")(browser, origin);
-    await require("./frontend-recovery-browser.cjs")(browser, origin);
-    await require("./identity-activation-browser.cjs")(browser, origin);
-    await require("./business-start-setup-browser.cjs")(browser, origin);
-    await require("./whatsapp-management-browser.cjs")();
-    await require("./landing-functional-polish-browser.cjs")();
-    await require("./agenda-browser.cjs")(browser, origin);
-    await require("./p0-summaries-browser.cjs")(browser, origin);
-    await require("./appointments-browser.cjs")(browser, origin);
-    console.log(await require("./public-booking-browser.cjs")(browser, origin));
-    await require("./catalog-details-browser.cjs")(browser, origin);
-    console.log(await require("./sale-history-browser.cjs")(browser, origin));
-    console.log(await require("./optional-sale-customer-browser.cjs")(browser, origin));
-    console.log(await require("./sale-record-selection-browser.cjs")(browser, origin));
-    await require("./inbox-restore-browser.cjs")(browser, origin);
-    await require("./inbox-preferences-browser.cjs")(browser, origin);
-    await require("./inbox-customer-browser.cjs")(browser, origin);
-    console.log(await require("./inbox-layout-browser.cjs")(browser, origin));
-    await require("./functional-recovery-browser.cjs")(browser, origin);
-    const contracts = await require("./v22-contract-browser.cjs")(browser, origin);
-    await require("./v22-instagram-browser.cjs")(browser, origin);
-    await require("./v22-instagram-media-browser.cjs")(browser, origin);
-    await require("./v22-inbox-polling-browser.cjs")(browser, origin);
-    await require("./v22-provider-analysis-browser.cjs")(browser, origin);
-    await require("./v22-instagram-direct-browser.cjs")(browser, origin);
-    await require("./v22-whatsapp-replies-browser.cjs")(browser, origin);
-    console.log(await require("./outbox-interrupted-browser.cjs")(browser, origin));
-    await require("./v22-instagram-publisher-browser.cjs")(browser, origin);
-    await require("./v22-knowledge-reporting-browser.cjs")(browser, origin);
-    await require("./v22-sales-decisions-browser.cjs")(browser, origin);
-    await require("./v22-finance-management-browser.cjs")(browser, origin);
-    await require("./v22-editorial-library-browser.cjs")(browser, origin);
-    await require("./v22-report-viewer-browser.cjs")(browser, origin);
-    await require("./report-viewer-decisions-browser.cjs")(browser, origin);
-    await require("./v22-whatsapp-catalog-browser.cjs")(browser, origin);
-    console.log(await require("./v22-whatsapp-receiving-browser.cjs")(browser, origin));
+    const failed = [];
+    async function runCase(module, ...args) {
+      try {
+        return await require(`./${module}.cjs`)(...args);
+      } catch (error) {
+        failed.push(module);
+        console.error(`Browser regression in ${module}: ${error.stack || error}`);
+      }
+    }
+    await runCase("v22-layout-browser", browser, origin);
+    const entry = await runCase("v22-entry-browser", browser, origin);
+    await runCase("v25-entry-browser", browser, origin);
+    await runCase("frontend-recovery-browser", browser, origin);
+    await runCase("identity-activation-browser", browser, origin);
+    await runCase("business-start-setup-browser", browser, origin);
+    await runCase("whatsapp-management-browser");
+    await runCase("landing-functional-polish-browser");
+    await runCase("agenda-browser", browser, origin);
+    await runCase("p0-summaries-browser", browser, origin);
+    await runCase("appointments-browser", browser, origin);
+    console.log(await runCase("public-booking-browser", browser, origin));
+    await runCase("catalog-details-browser", browser, origin);
+    console.log(await runCase("sale-history-browser", browser, origin));
+    console.log(await runCase("optional-sale-customer-browser", browser, origin));
+    console.log(await runCase("sale-record-selection-browser", browser, origin));
+    await runCase("inbox-restore-browser", browser, origin);
+    await runCase("inbox-preferences-browser", browser, origin);
+    await runCase("inbox-customer-browser", browser, origin);
+    console.log(await runCase("inbox-layout-browser", browser, origin));
+    await runCase("functional-recovery-browser", browser, origin);
+    const contracts = await runCase("v22-contract-browser", browser, origin);
+    await runCase("v22-instagram-browser", browser, origin);
+    await runCase("v22-instagram-media-browser", browser, origin);
+    await runCase("v22-inbox-polling-browser", browser, origin);
+    await runCase("v22-provider-analysis-browser", browser, origin);
+    await runCase("v22-instagram-direct-browser", browser, origin);
+    await runCase("v22-whatsapp-replies-browser", browser, origin);
+    console.log(await runCase("outbox-interrupted-browser", browser, origin));
+    await runCase("v22-instagram-publisher-browser", browser, origin);
+    await runCase("v22-knowledge-reporting-browser", browser, origin);
+    await runCase("v22-sales-decisions-browser", browser, origin);
+    await runCase("v22-finance-management-browser", browser, origin);
+    await runCase("v22-editorial-library-browser", browser, origin);
+    await runCase("v22-report-viewer-browser", browser, origin);
+    await runCase("report-viewer-decisions-browser", browser, origin);
+    await runCase("v22-whatsapp-catalog-browser", browser, origin);
+    console.log(await runCase("v22-whatsapp-receiving-browser", browser, origin));
     const page = await browser.newPage({ reducedMotion: "reduce" });
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => {
@@ -253,6 +262,7 @@ async function run() {
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);
+    assert.deepEqual(failed, [], `Failed browser scenarios: ${failed.join(", ")}`);
     fs.writeFileSync(
       path.join(out, "summary.json"),
       JSON.stringify({ states, entry, errors, external }, null, 2),

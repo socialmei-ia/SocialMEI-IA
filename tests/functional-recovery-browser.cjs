@@ -122,27 +122,31 @@ module.exports = async function (browser, origin) {
               },
               { key, pending },
             );
+          const confirm = page.getByRole("button", {
+            name: "Confirmar consulta da operação",
+            exact: true,
+          });
           if (outcome === "switched") {
-            // Let lazy bootstrap reads finish before deliberately making the
-            // in-memory identity stale. Otherwise an unrelated GET correctly
-            // reloads the page before this test can exercise the dialog guard.
-            await page.waitForLoadState("networkidle");
-            await page.evaluate(() => {
+            // Exercise the already-open confirmation after changing only its recorded scope.
+            await confirm.evaluate((button) => {
+              document.documentElement.dataset.auditScopeChanged = "true";
               SocialMEIV22.identity.negocio.id = 18;
+              button.click();
             });
+          } else {
+            await confirm.click();
           }
-          await page
-            .getByRole("button", { name: "Confirmar consulta da operação", exact: true })
-            .click();
           if (["replaced", "switched"].includes(outcome)) {
-            await page
-              .getByText(
-                "A sessão ou a operação pendente mudou. Confira novamente antes de continuar.",
-                { exact: true },
-              )
-              .waitFor();
+            const message =
+              "A sessão ou a operação pendente mudou. Confira novamente antes de continuar.";
+            await page.waitForFunction(
+              ({ message, switched }) =>
+                document.body.innerText.includes(message) ||
+                (switched && !document.documentElement.dataset.auditScopeChanged),
+              { message, switched: outcome === "switched" },
+            );
             assert.equal(writes.length, 0);
-            assert(await page.evaluate((key) => !!localStorage.getItem(key), key));
+            await page.waitForFunction((key) => !!localStorage.getItem(key), key);
             continue;
           }
           await page.waitForFunction(

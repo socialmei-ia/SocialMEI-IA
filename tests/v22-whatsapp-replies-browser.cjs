@@ -154,8 +154,13 @@ module.exports = async (browser, origin, options = {}) => {
               occurred_at: "2026-10-31T09:00:01Z",
             });
             await page.clock.fastForward(30001);
-            await page.locator(".ct .ms .bb", { hasText: "Nova pergunta recebida" }).waitFor();
-            await page.clock.fastForward(32);
+            await page.waitForFunction(() =>
+              window.SocialMEIV22?.conversation("me-1").messages.some(
+                (message) => message.id === 12,
+              ),
+            );
+            const latest = page.locator(".ct .ms .bb", { hasText: "Nova pergunta recebida" });
+            assert.equal(await latest.count(), 0, "The thread is redrawn after typing ends");
             assert.equal(await page.locator("#ta").inputValue(), draft);
             assert.equal(
               await page.locator("#ta").evaluate((input) => input === document.activeElement),
@@ -168,6 +173,10 @@ module.exports = async (browser, origin, options = {}) => {
                 .evaluate((input) => [input.selectionStart, input.selectionEnd]),
               [4, 12],
             );
+            await page.locator("#ta").blur();
+            await page.clock.fastForward(6001);
+            await latest.waitFor();
+            assert.equal(await page.locator("#ta").inputValue(), draft);
             assert.equal(creates.length, 0);
             assert.equal(sends.length, 0);
             assert.deepEqual(errors, []);
@@ -221,17 +230,30 @@ module.exports = async (browser, origin, options = {}) => {
             assert.equal(sends.length, 0);
           } else {
             await send.click();
-            const outcome = mode === "lost-send" ? "Resultado não confirmado" : mode === "uncertain" ? "Resultado incerto" : "Aceita para envio";
+            const outcome =
+              mode === "lost-send"
+                ? "Resultado não confirmado"
+                : mode === "uncertain"
+                  ? "Resultado incerto"
+                  : "Aceita para envio";
             await dialog.getByText(outcome, { exact: true }).waitFor();
             assert.equal(await send.count(), 0);
             await dialog.getByRole("button", { name: "Fechar", exact: true }).click();
             if (mode === "lost-send")
-              await page.getByRole("button", { name: "Atualizar respostas e situação do envio", exact: true }).click();
+              await page
+                .getByRole("button", {
+                  name: "Atualizar respostas e situação do envio",
+                  exact: true,
+                })
+                .click();
             await page.locator('[data-wa-replies][aria-busy="false"]').waitFor();
             await page.reload();
             await page.locator('[data-wa-replies][aria-busy="false"]').waitFor();
             await page.getByRole("button", { name: /Abrir histórico de respostas/ }).click();
-            await page.getByRole("dialog").getByRole("button", { name: /O produto custa R/ }).click();
+            await page
+              .getByRole("dialog")
+              .getByRole("button", { name: /O produto custa R/ })
+              .click();
             await page.getByRole("button", { name: "Nova resposta", exact: true }).waitFor();
             assert.equal(await review.count(), 0);
             assert.equal(sends.length, 1);
