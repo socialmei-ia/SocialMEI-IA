@@ -137,9 +137,11 @@ module.exports = async (browser, origin, options = {}) => {
         if (mode === "polling-draft") await page.clock.install();
         await page.goto(origin + "/frontend/socialmei-app.html#/caixa/me-1");
         await page.locator('[data-wa-replies][aria-busy="false"]').waitFor();
+        const prepare = page.getByRole("button", { name: "Preparar resposta", exact: true });
+        const review = page.getByRole("button", { name: "Revisar e enviar", exact: true });
         if (mode === "viewer") {
           assert.equal(await page.locator("#ta").isDisabled(), true);
-          assert.equal(await page.locator("[data-wa-prepare]").isDisabled(), true);
+          assert.equal(await prepare.isDisabled(), true);
           assert.equal(creates.length, 0);
         } else {
           if (mode === "polling-draft") {
@@ -174,7 +176,7 @@ module.exports = async (browser, origin, options = {}) => {
             continue;
           }
           await page.locator("#ta").fill("O produto custa R$ 25. <script>teste</script>");
-          await page.locator("[data-wa-prepare]").click();
+          await prepare.click();
           if (mode === "storage-blocked") {
             await page.getByText("Armazenamento indisponível", { exact: true }).waitFor();
             assert.equal(creates.length, 0);
@@ -189,12 +191,14 @@ module.exports = async (browser, origin, options = {}) => {
             await page.reload();
             await page.locator('[data-wa-replies][aria-busy="false"]').waitFor();
             assert.equal(await page.locator("#ta").inputValue(), jobs[0].text);
-            assert.equal(await page.locator("[data-wa-prepare]").isDisabled(), true);
+            await review.waitFor();
+            assert.equal(await prepare.count(), 0);
             assert.equal(creates.length, 1);
           }
           if (mode === "lost-create") {
             await page.getByText(/A mesma operação será usada/).waitFor();
-            await page.locator("[data-wa-prepare]").click();
+            await page.getByRole("button", { name: "Recuperar registro", exact: true }).click();
+            await review.waitFor();
             assert.equal(creates.length, 2);
             assert.deepEqual(creates[0], creates[1]);
           }
@@ -207,26 +211,34 @@ module.exports = async (browser, origin, options = {}) => {
                 },
               )
               .waitFor({ timeout: mode === "after-menu" ? 2000 : 30000 });
-          if (mode === "disabled")
-            assert.equal(await page.locator("[data-wa-send]").isDisabled(), true);
-          else {
-            page.once("dialog", (dialog) => dialog.accept());
-            await page.locator("[data-wa-send]").click();
-            if (mode === "lost-send") {
-              await page.getByText(/O envio não será repetido automaticamente/).waitFor();
-              assert.equal(await page.locator("[data-wa-send]").isDisabled(), true);
-              await page.getByRole("button", { name: "Consultar respostas", exact: true }).click();
-            }
+          await review.click();
+          const dialog = page.getByRole("dialog", { name: "Revisar antes de enviar" });
+          const send = dialog.getByRole("button", { name: "Confirmar envio", exact: true });
+          assert.equal(sends.length, 0);
+          if (mode === "disabled") {
+            assert.equal(await send.isDisabled(), true);
+            await page.keyboard.press("Escape");
+            assert.equal(sends.length, 0);
+          } else {
+            await send.click();
+            const outcome = mode === "lost-send" ? "Resultado não confirmado" : mode === "uncertain" ? "Resultado incerto" : "Aceita para envio";
+            await dialog.getByText(outcome, { exact: true }).waitFor();
+            assert.equal(await send.count(), 0);
+            await dialog.getByRole("button", { name: "Fechar", exact: true }).click();
+            if (mode === "lost-send")
+              await page.getByRole("button", { name: "Atualizar respostas e situação do envio", exact: true }).click();
             await page.locator('[data-wa-replies][aria-busy="false"]').waitFor();
             await page.reload();
             await page.locator('[data-wa-replies][aria-busy="false"]').waitFor();
-            await page.getByLabel("Respostas WhatsApp registradas").selectOption(jobs[0].id);
-            assert.equal(await page.locator("[data-wa-send]").isDisabled(), true);
+            await page.getByRole("button", { name: /Abrir histórico de respostas/ }).click();
+            await page.getByRole("dialog").getByRole("button", { name: /O produto custa R/ }).click();
+            await page.getByRole("button", { name: "Nova resposta", exact: true }).waitFor();
+            assert.equal(await review.count(), 0);
             assert.equal(sends.length, 1);
             if (mode !== "uncertain")
               await page
                 .locator(".ct .ms .m.sm")
-                .filter({ hasText: "Aceita pelo WAHA; entrega não verificada" })
+                .filter({ hasText: "Aceita para envio · entrega não verificada" })
                 .last()
                 .waitFor();
           }

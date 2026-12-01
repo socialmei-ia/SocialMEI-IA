@@ -53,6 +53,19 @@ module.exports = async function (browser, origin) {
       if (p === "/auth/preferences")
         return route.fulfill({ json: { preferences: {}, revision: 0 } });
       if (p === "/workspace-profile") return route.fulfill({ json: { profile: {} } });
+      if (p === "/integrations/readiness")
+        return route.fulfill({
+          json: {
+            instagram: {
+              send_enabled: false,
+              incoming_available: enabled,
+              reply_preparation_available: true,
+            },
+          },
+        });
+      if (p === "/instagram/meta/status")
+        return route.fulfill({ json: { status: "connected", credential_available: true } });
+      if (p === "/instagram/direct/jobs") return route.fulfill({ json: { items: [] } });
       if (p === "/message-enrichment/capabilities") {
         capabilitiesReads++;
         return route.fulfill({
@@ -76,8 +89,9 @@ module.exports = async function (browser, origin) {
         () => window.SocialMEIV22?.identity && !document.getElementById("app").hidden,
       );
       await page.locator(".ct .ms .bb", { hasText: "Mensagem inicial" }).waitFor();
-      assert.match(await page.locator(".ct .hd").innerText(), /Instagram · recebido no servidor/);
-      assert.match(await page.locator(".ct .hd .wn").innerText(), /Envio indisponível/);
+      assert.match(await page.locator(".ct .hd .cx4-sb1").innerText(), /Instagram/);
+      await page.locator('.ct .cp[data-sm-conn="instagram"]').waitFor();
+      assert.match(await page.locator("#cx4-ft").textContent(), /Envio externo desativado/);
       assert(!/exemplo local|Canal não conectado/.test(await page.locator(".ct .hd").innerText()));
       assert.equal(reads, 1);
       assert.equal(await page.evaluate(() => SocialMEIV22.identity.papel), "owner");
@@ -161,22 +175,18 @@ module.exports = async function (browser, origin) {
       assert.equal(await page.locator(".ct .ms .bb", { hasText: "Menu confirmado" }).count(), 1);
       assert.match(
         await page.locator(".ct .ms").innerText(),
-        /Aceita pelo WAHA; entrega não verificada/,
+        /Aceita para envio · entrega não verificada/,
       );
       assert.equal(documents, documentCount, "Confirmed menu replies update without reloading");
       await page.evaluate(() => go("/caixa"));
-      await page.getByRole("link", { name: "Contato Direct B", exact: true }).waitFor();
-      assert.match(await page.locator("#v").innerText(), /Recebimento habilitado no servidor/);
+      await page.getByRole("link", { name: /^Contato Direct B, Instagram/ }).waitFor();
+      assert.match(await page.locator("#v").innerText(), /Recebendo mensagens/);
       assert(!/Demonstração local|Canal não conectado/.test(await page.locator("#v").innerText()));
       enabled = false;
       await page.clock.fastForward(60001);
       await page.getByText("Recebimento não habilitado", { exact: true }).waitFor();
-      assert.equal(await page.locator('.rw[href^="#/caixa/me-"]').count(), 0);
-      assert(
-        !/Demonstração local|Recebimento habilitado no servidor/.test(
-          await page.locator("#v").innerText(),
-        ),
-      );
+      assert.equal(await page.locator('.ci[href^="#/caixa/me-"]').count(), 0);
+      assert(!/Demonstração local|Recebendo mensagens/.test(await page.locator("#v").innerText()));
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);
     } finally {

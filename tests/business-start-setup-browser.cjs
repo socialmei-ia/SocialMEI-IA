@@ -1,201 +1,133 @@
-const assert = require("node:assert/strict"),
-  path = require("node:path"),
-  { chromium } = require("playwright");
+const assert = require("node:assert/strict");
 
-async function run() {
-  const browser = await chromium.launch();
-  try {
-    for (const width of [390, 1440]) {
-      const page = await browser.newPage({ viewport: { width, height: 1000 } });
-      await page.route("https://setup.example.test/**", (route) =>
-        route.fulfill({
-          contentType: "text/html",
-          body: '<html style="--b:#888;--w:#fff;--t:#111"><body><div id="v"></div></body></html>',
-        }),
-      );
-      await page.goto("https://setup.example.test/#/inicio");
-      await page.evaluate(() => {
-        window.render = () => {};
-        window.calls = [];
-        window.draft = [];
-        window.revision = 0;
-        window.posts = [];
-        window.registered = false;
-        window.uncertain = false;
-        window.SocialMEIAuth = {
-          remote: true,
-          current: {
-            usuario: { id: 1 },
-            negocio: { id: 10, nome: "Negócio controlado" },
-            papel: "owner",
+module.exports = async function (browser, origin) {
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 1000 },
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      const writes = [];
+      let workspace = 10;
+      let role = "owner";
+      let services = 0;
+      let statusError = false;
+      let delayed;
+      let statusReads = 0;
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.route("**/*", async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin !== origin) return route.abort();
+        if (url.pathname.endsWith("/config.js"))
+          return route.fulfill({
+            contentType: "text/javascript",
+            body: 'const SOCIALMEI_CONFIG={auth:{mode:"remote",apiBaseUrl:"/api/v1"}};',
+          });
+        if (!url.pathname.startsWith("/api/v1/")) return route.continue();
+        if (request.method() !== "GET") writes.push(url.pathname);
+        const identity = {
+          usuario: { id: 1, nome: "Pessoa Teste", email: "teste@example.test" },
+          negocio: {
+            id: workspace,
+            slug: "teste-" + workspace,
+            nome: "Negocio " + workspace,
+            configuracao: {},
           },
+          papel: role,
+          csrf_token: "a".repeat(64),
         };
-        window.SocialMEIV22 = {
-          remote: true,
-          request: async (url, method = "GET", value) => {
-            calls.push({ url, method, value: value ? structuredClone(value) : undefined });
-            if (url === "/onboarding/status")
-              return {
-                workspace_id: 10,
-                profile_complete: true,
-                profile_problem: false,
-                offers: ["services"],
-                counts: {
-                  customers: 0,
-                  products: 0,
-                  services: registered ? 1 : 0,
-                  resources: 0,
-                  appointments_created: 0,
-                  valid_sales: 0,
-                },
-                setup: { hours_configured: false },
-                description: "Somente dados persistidos.",
-              };
-            if (url === "/onboarding/catalog" && method === "GET") {
-              if (window.delaySetup) {
-                window.delaySetup = false;
-                await new Promise((resolve) => {
-                  window.finishSetup = resolve;
-                });
-              }
-              return {
-                workspace_id: 10,
-                revision,
-                items: draft,
-                receipt: null,
-                suggestions: ["Serviço escolhido no perfil"],
-              };
-            }
-            if (url === "/onboarding/catalog" && method === "PUT") {
-              revision++;
-              draft = value.items;
-              return { workspace_id: 10, revision, items: draft };
-            }
-            if (url === "/onboarding/catalog" && method === "POST") {
-              posts.push(structuredClone(value));
-              if (uncertain) {
-                uncertain = false;
-                throw Error("Entrega da resposta incerta.");
-              }
-              registered = true;
-              return { workspace_id: 10, registered: true, items: [{ id: 77 }] };
-            }
-            throw Error("Unexpected request");
-          },
+        if (url.pathname === "/api/v1/onboarding/status") {
+          statusReads++;
+          if (delayed) await delayed;
+          if (statusError)
+            return route.fulfill({ status: 503, json: { detail: "Consulta indisponivel." } });
+          return route.fulfill({
+            json: {
+              workspace_id: workspace,
+              profile_complete: true,
+              profile_problem: false,
+              offers: workspace === 10 ? ["services"] : ["products"],
+              counts: {
+                customers: 0,
+                products: 0,
+                services,
+                resources: 0,
+                appointments_created: 0,
+                valid_sales: 0,
+              },
+            },
+          });
+        }
+        const fixtures = {
+          "/api/v1/auth/session": identity,
+          "/api/v1/auth/preferences": { preferences: {}, revision: 0 },
+          "/api/v1/workspace-profile": { profile: null },
+          "/api/v1/message-enrichment/capabilities": { mode: "disabled" },
         };
+        return route.fulfill({ json: fixtures[url.pathname] || [] });
       });
-      await page.addScriptTag({
-        path: path.join(__dirname, "../frontend/scripts/v22-business-start.js"),
-      });
+
+      const app = origin + "/frontend/socialmei-app.html";
+      await page.goto(app + "#/inicio");
+      await page.waitForFunction(() => window.SocialMEIBusinessStart);
       const panel = page.locator("[data-business-start]");
-      await panel.getByRole("button", { name: "Conferir ofertas iniciais", exact: true }).click();
-      const name = panel.getByLabel("Nome", { exact: true }),
-        price = panel.getByLabel("Preço (R$)", { exact: true }),
-        duration = panel.getByLabel("Duração (minutos)", { exact: true });
-      await name.waitFor();
-      assert.equal(await name.inputValue(), "Serviço escolhido no perfil");
-      assert.equal(await price.inputValue(), "");
-      assert.equal(await duration.inputValue(), "");
-      await panel.getByRole("button", { name: "Salvar e continuar depois", exact: true }).click();
-      await panel.getByText(/Configuração salva/).waitFor();
-      assert.equal(await page.evaluate(() => posts.length), 0);
-      await panel.getByRole("button", { name: "Atualizar primeiros passos", exact: true }).click();
-      await panel.getByRole("button", { name: "Conferir ofertas iniciais", exact: true }).click();
-      await name.waitFor();
-      assert.equal(await name.inputValue(), "Serviço escolhido no perfil");
-      await price.fill("79.90");
-      await duration.fill("45");
-      await panel
-        .getByLabel("Conferi nomes, preços e duração destas ofertas.", { exact: true })
-        .check();
-      await page.evaluate(() => {
-        uncertain = true;
-      });
-      await panel
-        .getByRole("button", { name: "Cadastrar ofertas confirmadas", exact: true })
-        .click();
-      await panel.getByText("Entrega da resposta incerta.", { exact: true }).waitFor();
-      assert.equal(await name.isDisabled(), true);
-      await panel.getByRole("button", { name: "Conferir tentativa anterior", exact: true }).click();
-      await panel.getByText("Serviço ativo com duração — Registrado", { exact: true }).waitFor();
-      const requests = await page.evaluate(() => posts);
-      assert.equal(requests.length, 2);
-      assert.deepEqual(requests[0], requests[1]);
-      assert.equal(requests[0].items[0].preco, 79.9);
-      assert.equal(requests[0].items[0].duracao_minutos, 45);
-      assert.equal(await page.evaluate(() => sessionStorage.length), 0);
-      assert.equal(
-        await panel
-          .getByRole("link", { name: "Configurar horários e profissionais na Agenda" })
-          .getAttribute("href"),
-        "#/agenda",
-      );
-      assert.equal(
-        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
-        false,
-      );
-      await page.evaluate(() => {
-        window.delaySetup = true;
-      });
-      await panel.getByRole("button", { name: "Conferir ofertas iniciais", exact: true }).click();
-      await page.waitForFunction(() => !!window.finishSetup);
-      await panel.getByRole("button", { name: "Conferir ofertas iniciais", exact: true }).click();
-      await name.waitFor();
-      await name.fill("Alteração mais recente");
-      await page.evaluate(() => {
-        finishSetup();
-        window.finishSetup = null;
-      });
-      await page.waitForTimeout(30);
-      assert.equal(await name.inputValue(), "Alteração mais recente");
-      await price.fill("80");
-      await duration.fill("45");
-      await panel
-        .getByLabel("Conferi nomes, preços e duração destas ofertas.", { exact: true })
-        .check();
-      const callsBeforeSwitch = await page.evaluate(() => calls.length);
-      await page.evaluate(() => {
-        SocialMEIAuth.current.negocio.id = 20;
-      });
-      await panel.getByRole("button", { name: "Salvar e continuar depois", exact: true }).click();
-      await panel
-        .getByRole("button", { name: "Cadastrar ofertas confirmadas", exact: true })
-        .click();
-      assert.equal(await page.evaluate(() => calls.length), callsBeforeSwitch);
-      await page.evaluate(() => {
-        SocialMEIAuth.current.negocio.id = 10;
-      });
-      await page.evaluate(() => {
-        window.delaySetup = true;
-      });
-      await panel.getByRole("button", { name: "Conferir ofertas iniciais", exact: true }).click();
-      await page.waitForFunction(() => !!window.finishSetup);
-      await page.evaluate(() => {
-        SocialMEIAuth.current.negocio.id = 20;
-        finishSetup();
-      });
-      await page.waitForTimeout(30);
-      assert.equal(await panel.locator("form").count(), 0);
-      await page.evaluate(() => {
-        SocialMEIAuth.current.negocio.id = 10;
-        draft = [];
-        revision = 4;
-      });
-      await panel.getByRole("button", { name: "Conferir ofertas iniciais", exact: true }).click();
-      await name.waitFor();
-      assert.equal(await name.inputValue(), "");
-      await page.close();
+      const service = panel.getByRole("listitem").filter({ hasText: /ativo com dura/ });
+      const serviceLink = service.getByRole("link", { name: /Gerenciar servi/ });
+      await serviceLink.waitFor();
+      assert.equal(await service.getAttribute("data-state"), "pending");
+      const progress = panel.getByRole("progressbar");
+      assert.equal(await progress.getAttribute("aria-valuenow"), "1");
+      const refresh = panel.getByRole("button", { name: "Atualizar primeiros passos" });
+
+      services = 1;
+      let release;
+      delayed = new Promise((resolve) => (release = resolve));
+      await refresh.click();
+      assert.equal(await panel.getAttribute("aria-busy"), "true");
+      assert(await refresh.isDisabled());
+      release();
+      delayed = null;
+      await service.getByText("Registrado", { exact: true }).waitFor();
+      assert.equal(await progress.getAttribute("aria-valuenow"), "2");
+
+      statusError = true;
+      await refresh.click();
+      await panel.getByRole("status").filter({ hasText: "Consulta indisponivel" }).waitFor();
+      assert.equal(await panel.getByRole("listitem").count(), 0);
+      statusError = false;
+      await refresh.click();
+      await serviceLink.click();
+      await page.waitForURL("**#/agenda");
+      await panel.waitFor({ state: "detached" });
+
+      await page.goto(app + "#/inicio");
+      await panel.getByRole("button", { name: "Configurar depois" }).click();
+      await panel.waitFor({ state: "detached" });
+      await page.reload();
+      await page.waitForFunction(() => window.SocialMEIBusinessStart);
+      assert.equal(await panel.count(), 0);
+
+      workspace = 20;
+      await page.reload();
+      const stock = panel.getByRole("link", { name: "Abrir produtos e estoque", exact: false });
+      await stock.waitFor();
+      assert.equal(await service.count(), 0);
+      await stock.click();
+      await page.waitForURL("**#/negocio/produtos");
+
+      role = "viewer";
+      const beforeViewer = statusReads;
+      await page.goto(app + "?viewer=1#/inicio");
+      await page.waitForFunction(() => window.SocialMEIBusinessStart);
+      assert.equal(await panel.count(), 0);
+      assert.equal(statusReads, beforeViewer);
+      assert.deepEqual(writes, []);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
     }
-  } finally {
-    await browser.close();
   }
-  console.log(
-    "Initial catalog setup: explicit prices/duration, durable draft/resume, exact uncertain retry, persisted progress and mobile/desktop PASS (controlled API)",
-  );
-}
-if (require.main === module)
-  run().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
-module.exports = run;
+};

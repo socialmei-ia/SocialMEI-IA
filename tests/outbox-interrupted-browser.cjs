@@ -42,15 +42,11 @@ async function cases(browser, origin) {
             };
             const routeBase = channel === "wa" ? "/whatsapp/replies" : "/instagram/direct/jobs";
             const panel = channel === "wa" ? "[data-wa-replies]" : "[data-ig-reply]";
-            const review = channel === "wa" ? "[data-wa-interrupted]" : "[data-ig-interrupted]";
+            const review = page.getByRole("button", { name: "Revisar envio interrompido", exact: true });
             await page.addInitScript(() =>
               localStorage.setItem("socialmei-auth-browser-scope", "91:17"),
             );
             page.on("pageerror", (error) => errors.push(error.message));
-            page.on("dialog", (dialog) => {
-              assert.match(dialog.message(), /ser\u00e1 marcada como incerta/);
-              return dialog.accept();
-            });
             await page.route("**/*", async (route) => {
               const request = route.request(),
                 url = new URL(request.url());
@@ -141,38 +137,30 @@ async function cases(browser, origin) {
             });
             try {
               await page.goto(origin + "/frontend/socialmei-app.html#/caixa/me-1");
-              await page
-                .locator(panel + ' select option[value="' + job.id + '"]')
-                .waitFor({ state: "attached" });
-              await page.locator(panel + " select").selectOption(job.id);
+              await page.getByRole("button", { name: /Abrir histórico de respostas/ }).click();
+              await page.getByRole("dialog").getByRole("button", { name: /Resposta pendente ficticia/ }).click();
+              await review.waitFor();
               if (role === "owner") {
-                await page.locator(review).focus();
-                await page.locator(review).press("Enter");
+                await review.focus();
+                await review.press("Enter");
+                const confirmation = page.getByRole("dialog", { name: "Revisar envio interrompido" });
+                await confirmation.getByText(/sem reenvio ou confirmação de entrega/).waitFor();
+                assert.equal(writes.length, 0);
+                await confirmation.getByRole("button", { name: "Marcar como incerta" }).click();
                 if (scenario === "success") {
-                  await page.locator(review).waitFor({ state: "hidden" });
-                  assert.match(await page.locator(panel + " p").innerText(), /incerto/i);
-                  assert.equal(
-                    await page
-                      .locator(panel + " select")
-                      .evaluate((node) => node === document.activeElement),
-                    true,
-                  );
+                  await review.waitFor({ state: "hidden" });
+                  await page.locator(panel).getByRole("status").filter({ hasText: /incerto/i }).waitFor();
+                  const next = page.getByRole("button", { name: "Nova resposta", exact: true });
+                  assert.equal(await next.evaluate((node) => node === document.activeElement), true);
                 } else {
-                  await page
-                    .locator(panel + " p")
-                    .filter({ hasText: /aguarde/i })
-                    .waitFor();
-                  assert.equal(await page.locator(review).isVisible(), true);
-                  assert.equal(
-                    await page.locator(review).evaluate((node) => node === document.activeElement),
-                    true,
-                  );
+                  await page.locator(panel).getByRole("status").filter({ hasText: /aguarde/i }).waitFor();
+                  assert.equal(await review.isEnabled(), true);
+                  assert.equal(await review.evaluate((node) => node === document.activeElement), true);
                 }
                 assert.equal(writes.length, 1);
-                if (channel === "wa")
-                  assert.equal(await page.locator("[data-wa-send]").isDisabled(), true);
+                assert.equal(await page.getByRole("button", { name: "Revisar e enviar", exact: true }).count(), 0);
               } else {
-                assert.equal(await page.locator(review).isHidden(), true);
+                assert.equal(await review.isDisabled(), true);
                 assert.equal(writes.length, 0);
               }
               assert.equal(job.provider_message_id, null);

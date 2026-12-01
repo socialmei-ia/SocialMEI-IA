@@ -82,7 +82,7 @@
       (r.last_persisted_at === null || Number.isFinite(Date.parse(r.last_persisted_at)));
   }
   const validCatalog = (c) => isBool(c?.enabled) && Array.isArray(c.channels);
-  const validIg = (c) => ["connected", "disconnected", "expired"].includes(c?.status);
+  const validIg = (c) => c?.workspace_id === workspace() && ["connected", "disconnected", "expired"].includes(c.status);
 
   async function load(force = false) {
     if (state.owner !== scope()) resetContext();
@@ -165,8 +165,9 @@
     const overall = !r ? "unknown" : connected ? "ok" : oauth ? "partial" : "off";
     const connecting = !!busy && busy.startsWith("instagram:");
     const incoming = r?.incoming_available === true;
-    const stage = connecting ? "connecting" : (s.errors.ready && !s.ready) || status === "expired" || (status === "connected" && !connected) || (s.errors.ig && !c) ? "error" : connected && incoming ? "operational" : connected ? "connected" : oauth === true ? "configured" : oauth === false ? "unconfigured" : "unknown";
-    return { oauth, status, connected, incoming, sending: r?.send_enabled === true, publishing: r?.publishing_available === true, renew: r?.token_refresh_available === true, problems: issues.map((i) => i.text), issues, overall, stage };
+    const received = incoming && c?.receiving_messages === true;
+    const stage = connecting ? "connecting" : (s.errors.ready && !s.ready) || status === "expired" || (status === "connected" && !connected) || (s.errors.ig && !c) ? "error" : connected && received ? "operational" : connected ? "connected" : oauth === true ? "configured" : oauth === false ? "unconfigured" : "unknown";
+    return { oauth, status, connected, incoming, received, sending: r?.send_enabled === true, publishing: r?.publishing_available === true, renew: r?.token_refresh_available === true, problems: issues.map((i) => i.text), issues, overall, stage };
   }
 
   /* ---------- DOM ---------- */
@@ -445,7 +446,7 @@
       out.push(["Respostas", f.sending === null ? "Não verificado" : f.sending ? "Habilitadas" : "Indisponíveis"]);
     } else {
       out.push(["Perfil", state.igAccount ? "@" + state.igAccount.username : "Não confirmado"]);
-      out.push(["Direct", f.connected ? (f.incoming ? "Recebendo" : "Desligado no servidor") : "Inativo"]);
+      out.push(["Direct", f.connected ? (f.received ? "Recebendo" : f.incoming ? "Aguardando mensagem confirmada" : "Desligado no servidor") : "Inativo"]);
       out.push(["Publicação", f.connected ? (f.publishing ? "Habilitada" : "Desativada") : "Inativa"]);
     }
     const ul = node("ul", "sm-hub-meta");
@@ -502,7 +503,7 @@
       factRow(dl, "Respostas pelo painel", f.sending === null ? "Não verificado" : f.sending ? "Habilitadas (com confirmação humana)" : "Indisponíveis");
     } else {
       factRow(dl, "Perfil conectado", state.igAccount ? "@" + state.igAccount.username + " (confirmado pelo servidor)" : "Não confirmado");
-      factRow(dl, "Direct", f.connected ? (f.incoming ? "Recebendo" : "Recebimento desligado no servidor") : "Inativo");
+      factRow(dl, "Direct", f.connected ? (f.received ? "Recebendo" : f.incoming ? "Aguardando mensagem confirmada" : "Recebimento desligado no servidor") : "Inativo");
       factRow(dl, "Respostas pelo painel", f.sending ? "Habilitadas (com confirmação humana)" : "Desativadas");
       factRow(dl, "Publicação", f.publishing ? "Habilitada" : "Desativada");
       factRow(dl, "Última mensagem", "A API não informa a data da última mensagem do Instagram");

@@ -40,6 +40,10 @@ ZIP_ADAPTERS = {
     "telas/oportunidades.html",
 }
 CANDIDATE_ZIP_ADAPTERS = {
+    "scripts/connections-hub.js",
+    "scripts/v64-caixa.js",
+    "scripts/v22-instagram-direct.js",
+    "scripts/v22-whatsapp-replies.js",
     "scripts/v22-instagram.js",
     "scripts/v22-whatsapp-bot.js",
     "scripts/v76-relatorio-professor.js",

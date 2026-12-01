@@ -83,40 +83,32 @@ module.exports = async function (browser, origin) {
       });
       try {
         await page.goto(origin + "/frontend/socialmei-app.html#/config/integracoes");
-        const panel = page.locator("[data-wa-receiving]");
-        await panel
-          .getByText("Nenhuma mensagem WhatsApp recebida e persistida neste negócio.", {
-            exact: true,
-          })
-          .waitFor();
-        assert((await panel.innerText()).includes("Não comprova sessão WAHA ativa agora"));
+        const open = () => page.locator('[data-hub-action="whatsapp-open"]').click();
+        await open();
+        const panel = page.locator('.sm-drawer [data-panel="geral"]');
+        const update = () => page.locator('[data-hub-action="wa-refresh"]').click();
+        await panel.getByText("Nenhuma ainda", { exact: true }).waitFor();
+        await panel.getByText("Não confirmada", { exact: true }).waitFor();
         mode = "history";
-        await panel.getByRole("button", { name: "Atualizar recebimento", exact: true }).click();
+        await update();
         await panel.getByText(/8 mensagem\(ns\).*2 conversa\(s\)/).waitFor();
-        assert.equal(
-          await panel.getByRole("link", { name: "Abrir Caixa Unificada" }).getAttribute("href"),
-          "#/caixa",
-        );
+        await panel.getByRole("button", { name: "Abrir Caixa Unificada" }).click();
+        await page.waitForURL("**#/caixa");
+        await page.goto(origin + "/frontend/socialmei-app.html#/config/integracoes");
+        await open();
         mode = "error";
-        await panel.getByRole("button", { name: "Atualizar recebimento", exact: true }).click();
-        await panel
-          .getByText("Recebimento não verificado. Não foi possível consultar o histórico.", {
-            exact: true,
-          })
-          .waitFor();
+        await update();
+        await panel.getByText("Não consultada", { exact: true }).waitFor();
         assert(!(await page.locator("body").innerText()).includes("private-canary-never-display"));
         mode = "foreign";
-        await panel.getByRole("button", { name: "Atualizar recebimento", exact: true }).click();
-        await panel
-          .getByRole("button", { name: "Atualizar recebimento", exact: true })
-          .waitFor({ state: "visible" });
-        await page.waitForFunction(
-          () =>
-            document.querySelector("[data-wa-receiving]")?.getAttribute("aria-busy") === "false",
-        );
+        const response = page.waitForResponse((r) => r.url().endsWith("/whatsapp/receiving-status"));
+        await update();
+        await response;
+        await panel.getByText("Não consultada", { exact: true }).waitFor();
         assert(!(await panel.innerText()).includes("8 mensagem"));
         mode = "history";
         await page.reload();
+        await open();
         await panel.getByText(/8 mensagem\(ns\).*2 conversa\(s\)/).waitFor();
         await panel.scrollIntoViewIfNeeded();
         assert.equal(

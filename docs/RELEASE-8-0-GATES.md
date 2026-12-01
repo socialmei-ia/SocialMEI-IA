@@ -12,6 +12,12 @@ A produção usa o backend da Missão 07 com schema 046 e o frontend Premium v7.
 - O gateway da 046 tem um bind de raiz que sobrepõe o frontend da imagem. A pré-validação precisa comprovar o perfil `candidate` servido com o `config.js` produtivo preservado. Confira os IDs disponíveis na AWS e ensaie o rollback com os artefatos efetivos. Preserve volumes, registros de idempotência e journals dos canais.
 - As pendências de cópia externa e alertas continuam em [Backup da base efetiva](BACKUP040-ACTIVATION.md). As ativações de [retenção do spool](WAHA-EDGE-RETENTION-PREFLIGHT.md) e [origem confiável de login](LOGIN-ORIGIN-046.md) têm procedimentos e gates próprios.
 
+### Continuação a partir de de7b1d4
+
+- O onboarding do ZIP orienta o usuário a abrir Agenda e Catálogo pelo cartão Primeiros passos. O ensaio de navegador usa essa interface. Os contratos de rascunho, confirmação, permissão, isolamento e concorrência do endpoint de preparação permanecem testados no PostgreSQL.
+- O arquivo privado com as quatro imagens legadas corresponde ao inventário efetivo. A EC2 usa swap e não tem margem para rodar uma segunda pilha. O papel ativo não permite inventariar outra instância. Use um ambiente privado isolado com acesso autorizado ao arquivo para ensaiar API, gateway, menu e recuperação, com mounts equivalentes, TLS e três logins PostgreSQL distintos.
+- Na janela observada de 72 horas, o WhatsApp registrou 18 entradas e 17 confirmações automáticas, com zero claims pendentes. A Meta confirmou os perfis de Instagram nas duas empresas por uma consulta autenticada, mas não houve ingressos recentes. O aceite de transporte exige um Direct autorizado por conta e conferência na Caixa. Se faltar o evento, consulte no painel Meta as entregas do webhook `messages` antes de alterar a configuração.
+
 ## Gateway após a Premium v7.9.11
 
 Na composição da 8.0, retire o bind de `/srv/frontend` da release Premium com perfil `schema046` para que o gateway exponha o perfil `candidate` incorporado à imagem. Preserve o mount pontual de `config.js` e os mounts privados do Caddy. Compare os hashes efetivamente servidos do HTML, do CSS base, do código nativo e dos adaptadores da 8.0 com o manifesto da candidata. Valide `window.SocialMEIVersion` e as funções condicionadas ao novo schema. A reversão deve usar a composição congelada da Premium, com o bind do perfil `schema046`.

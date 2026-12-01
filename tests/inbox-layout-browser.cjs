@@ -20,7 +20,11 @@ module.exports = async (browser, origin) => {
     { id: 3, text: "Outro dia", occurred_at: "2026-11-13T12:01:00Z" },
   ];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript(() => localStorage.setItem("socialmei-auth-browser-scope", "91:17"));
+  await page.addInitScript(() => {
+    localStorage.setItem("socialmei-auth-browser-scope", "91:17");
+    localStorage.setItem("smei-v63-cols", '{"cl":410,"cx":320}');
+    localStorage.setItem("smei-v22-account:91:18:smei-v63-cols", '{"cl":440,"cx":320}');
+  });
   await page.route("**/*", (route) => {
     const req = route.request(),
       url = new URL(req.url()),
@@ -67,37 +71,45 @@ module.exports = async (browser, origin) => {
   });
   async function ready() {
     await page.locator(".ct .bb", { hasText: messages[0].text }).waitFor();
-    if (!(await page.evaluate(() => !!window.SocialMEIInboxLayout)))
-      await page.addScriptTag({ url: origin + "/frontend/scripts/v22-inbox-layout.js" });
-    await page.locator(".inbox-layout-settings").waitFor();
   }
   try {
     await page.goto(origin + "/frontend/socialmei-app.html#/caixa/me-1");
     await ready();
-    assert.equal(
-      await page.locator(".inbox-message-grouped").count(),
-      1,
-      "Grouping respects day boundaries",
+    const history = page.getByRole("log", { name: "Mensagens com Contato de teste" });
+    assert.equal(await history.locator(".cx79-day").count(), 2);
+    assert.deepEqual(
+      await history
+        .locator(".cx4-m")
+        .evaluateAll((rows) =>
+          rows.map((row) => [row.classList.contains("cx4-f"), row.classList.contains("cx4-l")]),
+        ),
+      [
+        [true, false],
+        [false, true],
+        [true, true],
+      ],
+      "Messages group within calendar days",
     );
-    await page.locator(".inbox-layout-settings summary").click();
-    const slider = page.getByRole("slider", { name: "Largura: Conversas", exact: true });
-    await slider.focus();
-    await page.keyboard.press("ArrowRight");
-    assert.equal(await slider.inputValue(), "25");
+    const separator = page.getByRole("separator", {
+      name: "Ajustar largura da lista de conversas",
+    });
+    await separator.waitFor();
+    const initial = Number(await separator.getAttribute("aria-valuenow"));
+    assert.equal(initial, 336, "Local mode and other workspace settings stay separate");
+    await separator.press("ArrowRight");
+    assert.equal(Number(await separator.getAttribute("aria-valuenow")), initial + 16);
     assert.equal(
-      await page.evaluate(() => localStorage.getItem("socialmei-inbox-layout:91:17")),
-      '{"list":25,"context":23}',
+      await page.evaluate(
+        () => JSON.parse(localStorage.getItem("smei-v22-account:91:17:smei-v63-cols")).cl,
+      ),
+      initial + 16,
     );
     await page.reload();
     await ready();
-    await page.locator(".inbox-layout-settings summary").click();
-    assert.equal(await slider.inputValue(), "25");
-    await page.getByRole("button", { name: "Restaurar larguras" }).click();
-    assert.equal(await slider.inputValue(), "24");
-    assert.equal(
-      await page.evaluate(() => localStorage.getItem("socialmei-inbox-layout:91:17")),
-      null,
-    );
+    await separator.waitFor();
+    assert.equal(Number(await separator.getAttribute("aria-valuenow")), initial + 16);
+    await separator.press("Home");
+    assert.equal(Number(await separator.getAttribute("aria-valuenow")), initial);
     const screenshots = require("node:path").resolve(__dirname, "../test-results/inbox-layout");
     require("node:fs").mkdirSync(screenshots, { recursive: true });
     for (const width of [1440, 1280, 1024, 768, 390]) {
@@ -125,32 +137,35 @@ module.exports = async (browser, origin) => {
           false,
           `${width}/${theme} overflow: ${overflow.join(", ")}`,
         );
-        assert(
-          await page.getByRole("link", { name: "Voltar para a caixa", exact: true }).isVisible(),
-        );
+        const back = page.getByRole("link", { name: "Voltar para a caixa", exact: true });
+        assert.equal(await back.isVisible(), width <= 900);
+        if (width > 900) {
+          assert(await page.getByRole("region", { name: "Conversas", exact: true }).isVisible());
+        }
         if (width === 390) {
-          const bot = page.locator("[data-wa-bot]");
-          await bot.waitFor();
-          const compact = await bot.boundingBox();
-          const history = await page.locator(".ct .ms").boundingBox();
-          await page.locator(".cv").evaluate((el) => el.classList.remove("inbox-layout"));
-          const baseline = await bot.boundingBox();
-          await page.locator(".cv").evaluate((el) => el.classList.add("inbox-layout"));
+          assert.equal(await separator.count(), 0, "Desktop dividers are hidden on mobile");
           assert(
-            compact.height < baseline.height - 30,
-            "Compact human panel releases reading space",
+            (await history.boundingBox()).height >= 160,
+            "History retains a usable reading area",
           );
-          assert(history.height >= 160, "History retains a usable reading area");
-          assert.equal(await bot.getByRole("button").count(), 3);
-          for (const button of await bot.getByRole("button").all()) {
-            assert(await button.isVisible());
-            assert((await button.boundingBox()).height >= 44);
-          }
-          const refresh = bot.getByRole("button", { name: "Atualizar atendimento", exact: true });
+          const more = page.getByRole("button", { name: "Mais ações da conversa" });
           await page.keyboard.press("Tab");
-          await refresh.focus();
-          assert(await refresh.evaluate((el) => el.matches(":focus-visible")));
-          assert.equal(await refresh.evaluate((el) => getComputedStyle(el).outlineStyle), "solid");
+          await more.focus();
+          assert(await more.evaluate((el) => el.matches(":focus-visible")));
+          await more.press("ArrowDown");
+          const search = page.getByRole("menuitem", { name: "Buscar nas mensagens" });
+          await search.waitFor();
+          const menuItems = page.getByRole("menuitem");
+          for (let step = 0; step < (await menuItems.count()); step++) {
+            if (await search.evaluate((item) => item === document.activeElement)) break;
+            await page.keyboard.press("ArrowDown");
+          }
+          assert(await search.evaluate((item) => item === document.activeElement));
+          await page.keyboard.press("Escape");
+          await search.waitFor({ state: "hidden" });
+          await page.waitForFunction(
+            () => document.activeElement?.getAttribute("aria-label") === "Mais ações da conversa",
+          );
         }
         await page.screenshot({
           path: require("node:path").join(screenshots, `${width}-${theme}.png`),
@@ -163,5 +178,5 @@ module.exports = async (browser, origin) => {
   } finally {
     await context.close();
   }
-  return "Inbox layout: keyboard sizing, account-scoped persistence/reset, grouping/day boundary and responsive themes passed (controlled API).";
+  return "Inbox layout: keyboard sizing, persisted width and reset, native grouping and responsive keyboard controls passed (controlled API).";
 };

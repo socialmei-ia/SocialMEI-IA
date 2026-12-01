@@ -63,8 +63,7 @@
   var sig = (function () { var w = who(); return w ? w.u + ':' + w.b : ''; })();
 
   /* ---------- colunas ---------- */
-  var cols = rd(CK, DEF);
-  cols.cl = +cols.cl || DEF.cl; cols.cx = +cols.cx || DEF.cx;
+  var cols;
   function fit(cv) {
     var W = cv.clientWidth, hasCx = !cv.classList.contains('noctx');
     var cl = clamp(cols.cl, MIN_CL, MAX_CL), cx = clamp(cols.cx, MIN_CX, MAX_CX);
@@ -87,6 +86,11 @@
       if (want && s[2]) { if (!ex) cv.appendChild(mkSep(s[0], s[1])); } else if (ex) ex.remove();
     });
     if (!want) return;
+    // The bootstrap sets the authenticated storage scope before rendering the inbox.
+    if (!cols) {
+      cols = rd(CK, { ...DEF });
+      cols.cl = +cols.cl || DEF.cl; cols.cx = +cols.cx || DEF.cx;
+    }
     var v = fit(cv);
     [['cl', MIN_CL, MAX_CL, v.cl], ['cx', MIN_CX, MAX_CX, v.cx]].forEach(function (s) {
       var e = cv.querySelector(':scope > .v63-rs-' + s[0]); if (!e) return;

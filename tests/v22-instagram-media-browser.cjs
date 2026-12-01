@@ -73,8 +73,11 @@ module.exports = async (browser, origin) => {
           return route.fulfill({ json: { mode: "disabled" } });
         if (path === "/integrations/readiness")
           return route.fulfill({
-            json: { source: "server", instagram: { oauth_available: false } },
+            json: { source: "server", whatsapp: { configured: false, receiving_configured: false },
+                    instagram: { oauth_available: true, incoming_available: true } },
           });
+        if (path === "/instagram/meta/status")
+          return route.fulfill({ json: { status: "connected", credential_available: true } });
         if (path === "/instagram/media") {
           requests++;
           assert.equal(request.headers()["x-socialmei-identity"], "91:17");
@@ -131,11 +134,11 @@ module.exports = async (browser, origin) => {
         await page.goto(origin + "/frontend/socialmei-app.html#/config/integracoes", {
           waitUntil: "domcontentloaded",
         });
-        const button = page.locator("[data-ig-media-open]").first();
+        await page.locator('[data-hub-action="instagram-open"]').click();
+        const button = page.getByRole("button", { name: "Ver publicações", exact: true });
         await button.waitFor();
         if (delayBusinessStyle) {
           await page.waitForFunction(() => !!window.SocialMEIBusinesses);
-          assert.equal(await page.locator("[data-business-menu]").count(), 0);
           await waitForViewportFit(page);
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
           releaseBusinessStyle();

@@ -53,6 +53,7 @@ async function run() {
       assert.equal(manifest.version, "7.9.11");
       for (const module of [
         "v22-entry-browser",
+        "business-start-setup-browser",
         "landing-functional-polish-browser",
         "catalog-details-browser",
         "agenda-browser",
@@ -75,7 +76,7 @@ async function run() {
     await require("./v25-entry-browser.cjs")(browser, origin);
     await require("./frontend-recovery-browser.cjs")(browser, origin);
     await require("./identity-activation-browser.cjs")(browser, origin);
-    await require("./business-start-setup-browser.cjs")();
+    await require("./business-start-setup-browser.cjs")(browser, origin);
     await require("./whatsapp-management-browser.cjs")();
     await require("./landing-functional-polish-browser.cjs")();
     await require("./agenda-browser.cjs")(browser, origin);
@@ -161,20 +162,22 @@ async function run() {
           );
           assert(await page.locator("#v").isVisible());
           if (route === "negocio/financeiro") {
-            const amounts = await page.locator(".kp b").evaluateAll((elements) =>
-              elements.map((el) => {
-                const range = document.createRange();
-                range.selectNodeContents(el);
-                const bounds = range.getBoundingClientRect(),
-                  box = el.getBoundingClientRect();
-                return {
-                  text: el.textContent,
-                  visible: bounds.width > 0 && bounds.height > 0,
-                  fits: bounds.width <= box.width + 1,
-                };
-              }),
-            );
-            assert.equal(amounts.length, 3);
+            const amounts = await page
+              .locator(".g75-hero > .g75-k > b, .g75-hero .g75-legrow b")
+              .evaluateAll((elements) =>
+                elements.map((el) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(el);
+                  const bounds = range.getBoundingClientRect(),
+                    box = el.getBoundingClientRect();
+                  return {
+                    text: el.textContent,
+                    visible: bounds.width > 0 && bounds.height > 0,
+                    fits: bounds.width <= box.width + 1,
+                  };
+                }),
+              );
+            assert.equal(amounts.length, 4);
             assert(
               amounts.every((value) => value.visible && value.fits),
               JSON.stringify({ width, theme, amounts }),
@@ -198,6 +201,7 @@ async function run() {
     await page.waitForFunction(() => !!window.SocialMEIV22);
     await page.evaluate(() => go("/oport"));
     const op = page.frameLocator("#v iframe");
+    await op.getByRole("button", { name: "Nova oportunidade", exact: true }).click();
     await op.locator("#client").selectOption({ index: 1 });
     await op.locator("#what").fill("Interesse demonstrativo de teste");
     await op.locator("#form button[type=submit]").click();
@@ -207,7 +211,9 @@ async function run() {
     await content.locator("#d3 summary").click();
     await content.locator("#titulo").fill("Rascunho local V22");
     await content.locator("#d4 summary").click();
-    await content.locator("#save").click();
+    const saveDraft = content.getByRole("button", { name: "Salvar rascunho", exact: true });
+    await saveDraft.evaluate((button) => button.scrollIntoView({ block: "center" }));
+    await saveDraft.click();
     await content.getByText("Rascunho salvo neste navegador.", { exact: true }).waitFor();
     await page.evaluate(() => go("/negocio/clientes"));
     await page.getByRole("button", { name: "Novo cliente", exact: true }).click();
@@ -236,6 +242,7 @@ async function run() {
       await touch.evaluate(() => document.fonts.ready);
       await touch.evaluate(() => go("/oport"));
       const mobile = touch.frameLocator("#v iframe");
+      await mobile.getByRole("button", { name: "Nova oportunidade", exact: true }).tap();
       await mobile.locator("#client").selectOption({ index: 1 });
       await mobile.locator("#what").tap();
       await mobile.locator("#what").fill("Interesse por toque no celular");

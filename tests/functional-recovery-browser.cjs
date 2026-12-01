@@ -254,7 +254,7 @@ module.exports = async function (browser, origin) {
     await page.getByRole("button", { name: "Consultar conexão novamente", exact: true }).waitFor();
     available = true;
     await page.getByRole("button", { name: "Consultar conexão novamente", exact: true }).click();
-    await page.locator("[data-ig-prepare]").waitFor();
+    await page.getByRole("button", { name: "Preparar resposta", exact: true }).waitFor();
     assert.equal(await page.locator("[data-ig-reply-unavailable]").count(), 0);
     assert.equal(writes, 0, "Retrying connection must never send or prepare a message");
   } finally {

@@ -351,6 +351,57 @@
       paint();
     }
   }
+  async function markInterrupted(state) {
+    const current = () => state.scope === scope() && selected()?.id === state.conversation;
+    if (
+      state.busy ||
+      state.reading ||
+      !current() ||
+      !["owner", "admin"].includes(host.identity?.papel) ||
+      state.job?.status !== "dispatching"
+    )
+      return;
+    const job = state.job;
+    const accepted = await ui().confirm({
+      title: "Revisar envio interrompido",
+      body: "A tentativa será marcada como incerta, sem reenvio ou confirmação de entrega.",
+      confirmLabel: "Marcar como incerta",
+      tone: "warn",
+      icon: "warn",
+    });
+    if (!accepted || state.busy || !current() || state.reading || state.job !== job || !["owner", "admin"].includes(host.identity?.papel)) return;
+    state.busy = true;
+    paint();
+    try {
+      const result = await host.request(
+        "/instagram/direct/jobs/" + job.id + "/mark-interrupted",
+        "POST",
+        { expected_revision: job.revision },
+      );
+      if (!current()) return;
+      if (
+        !result ||
+        result.id !== job.id ||
+        result.conversation_id !== state.conversation ||
+        !["uncertain", "confirmed"].includes(result.status)
+      )
+        throw Error("Resultado n\u00e3o reconhecido. Consulte as respostas.");
+      state.job = result;
+      state.jobs = state.jobs.map((item) => (item.id === result.id ? result : item));
+      message(state, labels[result.status]);
+    } catch (error) {
+      if (current())
+        message(
+          state,
+          error.message ||
+            "N\u00e3o foi poss\u00edvel revisar a tentativa. Nenhuma mensagem foi reenviada.",
+        );
+    } finally {
+      state.busy = false;
+      paint();
+      if (current()) document.querySelector(".ct [data-sm-primary]")?.focus();
+    }
+  }
   function paint() {
     const row = selected();
     if (!row || !readiness?.reply_preparation_available || !ui()) return;
@@ -403,7 +454,15 @@
       msg = "Operação pendente não pode ser validada neste navegador. Nenhuma nova resposta será criada.";
       tone = "err";
     }
-    const primary = state.job
+    const interrupted = state.job?.status === "dispatching";
+    const primary = interrupted
+      ? {
+          label: "Revisar envio interrompido",
+          icon: "warn",
+          disabled: state.busy || !!state.reading || !["owner", "admin"].includes(host.identity?.papel),
+          onClick: () => markInterrupted(state),
+        }
+      : state.job
       ? ["draft", "approved", "retry_ready"].includes(state.job.status)
         ? { label: "Revisar e enviar", icon: "eye", disabled: state.busy || state.storageError, onClick: () => review(state) }
         : { label: "Nova resposta", icon: "plus", disabled: state.busy || !canWrite(), onClick: () => startNew(state) }

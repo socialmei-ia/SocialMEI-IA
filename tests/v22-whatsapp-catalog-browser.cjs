@@ -108,23 +108,19 @@ module.exports = async function (browser, origin) {
       });
       try {
         await page.goto(origin + "/frontend/socialmei-app.html#/config/integracoes");
+        await page.getByRole("button", { name: "Catálogo e menu", exact: true }).click();
         const panel = page.locator("[data-wa-catalog]");
         await panel.getByText(/Consulta técnica desativada/).waitFor();
-        assert.match(
-          await page
-            .locator(".sw")
-            .filter({ has: page.locator("b", { hasText: "WhatsApp" }) })
-            .innerText(),
-          /Canal cadastrado/,
-        );
-        await page.getByRole("button", { name: "Ver catálogo", exact: true }).click();
-        await panel.scrollIntoViewIfNeeded();
-        await panel.getByRole("button", { name: "Ver resposta do bot" }).click();
-        await panel.getByText(/1 - Ver produtos/).waitFor();
-        await panel.getByLabel("Opção para demonstrar").selectOption("2");
-        await panel.getByLabel("Nome do produto a consultar").fill("bolo");
-        await panel.getByRole("button", { name: "Ver resposta do bot" }).click();
-        await panel.getByText(/Bolo fictício — R\$ 18,50 — estoque: 7/).waitFor();
+        await panel.getByText(/Canal cadastrado/).waitFor();
+        await page.getByRole("tab", { name: "Menu automático", exact: true }).click();
+        const preview = page.locator("[data-wa-bot-preview]");
+        await preview.getByRole("button", { name: "Ver resposta do bot" }).click();
+        await preview.getByText(/1 - Ver produtos/).waitFor();
+        await preview.getByLabel("Opção para demonstrar").selectOption("2");
+        await preview.getByLabel("Nome do produto a consultar").fill("bolo");
+        await preview.getByRole("button", { name: "Ver resposta do bot" }).click();
+        await preview.getByText(/Bolo fictício — R\$ 18,50 — estoque: 7/).waitFor();
+        await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
         assert.deepEqual(previewQueries, [
           ["0", ""],
           ["2", "bolo"],

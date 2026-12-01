@@ -109,7 +109,7 @@ jobs:
           test_account_workspaces test_inbox_customer test_service_appointments test_channel_booking
           test_channel_booking_flow test_instagram_booking_flow test_finance test_opportunities
           test_stock_movements test_editorial_drafts test_instagram_inbound_media
-          test_operations_readiness test_instagram_status_unit
+          test_operations_readiness test_instagram_status_unit test_business_start_setup
 
   browser:
     runs-on: ubuntu-latest

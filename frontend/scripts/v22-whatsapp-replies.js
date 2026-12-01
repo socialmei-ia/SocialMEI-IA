@@ -111,7 +111,9 @@
     try {
       if (!state.pending) {
         const text = input.value,
-          source = row.messages?.at(-1)?.id;
+          source = row.messages?.filter(
+            (message) => message.direction !== "outgoing" && Number.isSafeInteger(message.id),
+          ).at(-1)?.id;
         if (
           !Number.isSafeInteger(source) ||
           !text.trim() ||
@@ -241,6 +243,52 @@
     if (status === "dispatching") return "sending";
     return "uncertain";
   }
+  async function markInterrupted(state) {
+    if (
+      state.busy ||
+      !current(state) ||
+      !["owner", "admin"].includes(host.identity?.papel) ||
+      state.job?.status !== "dispatching"
+    )
+      return;
+    const job = state.job;
+    const accepted = await ui().confirm({
+      title: "Revisar envio interrompido",
+      body: "A tentativa será marcada como incerta, sem reenvio ou confirmação de entrega.",
+      confirmLabel: "Marcar como incerta",
+      tone: "warn",
+      icon: "warn",
+    });
+    if (!accepted || state.busy || !current(state) || state.job !== job || !["owner", "admin"].includes(host.identity?.papel)) return;
+    state.busy = true;
+    paint();
+    try {
+      const result = await host.request(
+        "/whatsapp/replies/" + job.id + "/mark-interrupted",
+        "POST",
+        {},
+      );
+      if (!current(state)) return;
+      if (
+        !valid(result, state) ||
+        result.id !== job.id ||
+        !["uncertain", "confirmed"].includes(result.status)
+      )
+        throw Error("Resultado n\u00e3o reconhecido. Consulte as respostas.");
+      state.job = result;
+      state.jobs = state.jobs.map((item) => (item.id === result.id ? result : item));
+      state.message = labels[result.status];
+    } catch (error) {
+      if (current(state))
+        state.message =
+          error.message ||
+          "N\u00e3o foi poss\u00edvel revisar a tentativa. Nenhuma mensagem foi reenviada.";
+    } finally {
+      state.busy = false;
+      paint();
+      if (current(state)) document.querySelector(".ct [data-sm-primary]")?.focus();
+    }
+  }
   function paint() {
     const row = selected();
     if (!row || !ui()) return;
@@ -283,7 +331,15 @@
       message = "Não foi possível recuperar a operação pendente deste navegador. Nenhum novo registro será criado.";
       tone = "err";
     }
-    const primary = state.job
+    const interrupted = state.job?.status === "dispatching";
+    const primary = interrupted
+      ? {
+          label: "Revisar envio interrompido",
+          icon: "warn",
+          disabled: state.busy || !!state.reading || !["owner", "admin"].includes(host.identity?.papel),
+          onClick: () => markInterrupted(state),
+        }
+      : state.job
       ? state.job.status === "draft"
         ? { label: "Revisar e enviar", icon: "eye", disabled: state.busy || !canWrite(), onClick: () => send(state) }
         : { label: "Nova resposta", icon: "plus", disabled: state.busy || !canWrite(), onClick: () => startNew(state) }

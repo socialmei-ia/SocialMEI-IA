@@ -139,7 +139,7 @@ module.exports = async function (browser, origin, options = {}) {
         try {
           if (options.pollingDraft) await page.clock.install();
           await page.goto(origin + "/frontend/socialmei-app.html#/caixa/me-1");
-          await page.locator("[data-ig-prepare]").waitFor();
+          await page.getByRole("button", { name: "Preparar resposta", exact: true }).waitFor();
           if (options.pollingDraft) {
             const draft = "Resposta Instagram parcialmente escrita";
             await page.locator("#ta").fill(draft);
@@ -196,7 +196,7 @@ module.exports = async function (browser, origin, options = {}) {
               .waitFor();
           }
           await page.locator("#ta").fill("Prazo confirmado: cinco dias úteis.");
-          await page.locator("[data-ig-prepare]").click();
+          await page.getByRole("button", { name: "Preparar resposta", exact: true }).click();
           await page
             .getByText("Rascunho salvo no servidor. Nenhuma mensagem foi enviada.", { exact: true })
             .waitFor();
@@ -214,11 +214,11 @@ module.exports = async function (browser, origin, options = {}) {
           }
           assert.equal(writes.length, 1);
           assert.equal(runs, 0);
-          await page.getByRole("button", { name: "Revisar resposta", exact: true }).click();
-          const dialog = page.getByRole("dialog", { name: "Revisar Direct do Instagram" });
+          await page.getByRole("button", { name: "Revisar e enviar", exact: true }).click();
+          const dialog = page.getByRole("dialog", { name: "Revisar antes de enviar" });
           await dialog.waitFor();
           const send = dialog.getByRole("button", {
-            name: "Confirmar envio ao Instagram",
+            name: "Confirmar envio",
             exact: true,
           });
           if (mode === "disabled") {
@@ -234,15 +234,11 @@ module.exports = async function (browser, origin, options = {}) {
               ),
               page.evaluate(() => {
                 [...document.querySelectorAll("[data-ig-reply] button")]
-                  .find((button) => button.textContent === "Consultar respostas")
+                  .find((button) => button.getAttribute("aria-label") === "Atualizar respostas e situação do envio")
                   .click();
               }),
             ]);
-            await page.waitForFunction(() =>
-              document
-                .querySelector("[data-ig-reply] select")
-                .textContent.includes("Texto alterado"),
-            );
+            await page.waitForFunction(() => document.getElementById("ta").value.includes("Texto alterado"));
             assert(
               await dialog
                 .getByText("Prazo confirmado: cinco dias úteis.", { exact: true })
@@ -261,18 +257,18 @@ module.exports = async function (browser, origin, options = {}) {
             await send.click();
             await dialog
               .getByText(
-                mode === "confirmed" ? "Confirmada pela Meta" : "Resultado incerto; não repetir",
+                mode === "confirmed" ? "Aceita pela Meta" : "Resultado incerto",
                 { exact: true },
               )
               .waitFor();
-            assert(await send.isDisabled());
+            assert.equal(await send.count(), 0);
             assert.equal(runs, 1);
             await dialog.getByRole("button", { name: "Fechar", exact: true }).click();
             if (mode === "confirmed")
               await page
                 .locator(".ct .ms .mg.o .bb", { hasText: "Prazo confirmado: cinco dias úteis." })
                 .waitFor();
-            await page.getByRole("button", { name: "Consultar respostas", exact: true }).click();
+            await page.getByRole("button", { name: "Atualizar respostas e situação do envio", exact: true }).click();
             assert.equal(runs, 1, "Reading state cannot send again");
           }
           assert.deepEqual(errors, []);
@@ -380,14 +376,14 @@ module.exports = async function (browser, origin, options = {}) {
     try {
       const key = "socialmei-instagram-direct-pending-v1:91:17:1";
       await page.goto(origin + "/frontend/socialmei-app.html#/caixa/me-1");
-      await page.locator("[data-ig-prepare]").waitFor();
+      await page.getByRole("button", { name: "Preparar resposta", exact: true }).waitFor();
       await page.locator("#ta").fill("O prazo é de cinco dias úteis.");
-      await page.locator("[data-ig-prepare]").click();
+      await page.getByRole("button", { name: "Preparar resposta", exact: true }).click();
       await page.waitForFunction((key) => !!sessionStorage.getItem(key), key);
       const original = await page.evaluate((key) => JSON.parse(sessionStorage.getItem(key)), key);
       assert.equal(operations.length, 1);
       await page.reload();
-      await page.locator("[data-ig-prepare]").waitFor();
+      await page.locator('[data-ig-reply][aria-busy="false"]').waitFor();
       if (committedBeforeFailure) {
         await page
           .getByText("Rascunho recuperado do servidor. Nenhuma mensagem foi enviada.", {
@@ -396,7 +392,7 @@ module.exports = async function (browser, origin, options = {}) {
           .waitFor();
         assert.equal(operations.length, 1, "Recovery GET must not POST again");
       } else {
-        const retry = page.getByRole("button", { name: "Recuperar registro pendente" });
+        const retry = page.getByRole("button", { name: "Recuperar registro" });
         await retry.waitFor();
         await retry.click();
         await page
@@ -406,7 +402,8 @@ module.exports = async function (browser, origin, options = {}) {
         assert.deepEqual(operations[1], original, "Replay must use exact same operation id");
       }
       assert.equal(await page.evaluate((key) => sessionStorage.getItem(key), key), null);
-      assert.equal(await page.locator("[data-ig-reply] select option").count(), 2);
+      await page.getByRole("button", { name: /Abrir histórico de respostas/ }).click();
+      assert.equal(await page.getByRole("dialog").locator(".sm-hist-it").count(), 1);
       assert.deepEqual(problems, []);
     } finally {
       await context.close();
