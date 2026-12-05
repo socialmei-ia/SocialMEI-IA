@@ -1,76 +1,53 @@
-# Como contribuir com o SocialMEI.IA
+# Como contribuir
 
-O objetivo é permitir que qualquer integrante contribua sem precisar editar produção diretamente.
+Comece pelo [quadro de versões](README.md#versões-e-fontes) e pelo
+[mapa do projeto](docs/README.md). `main` é uma base histórica; uma correção da
+produção ou da candidata precisa partir da referência acordada com o mantenedor.
+Não escolha a base apenas por ser a branch padrão do GitHub.
 
-Escolha o [ambiente](docs/ENVIRONMENTS.md), localize a área no [mapa da estrutura](docs/PROJECT-STRUCTURE.md) e defina o contrato antes de alterar. O mesmo mapa explica como adicionar endpoint, tela, teste ou migration sem trocar o framework ou duplicar regras no n8n.
+## Preparar o trabalho
 
-## Ambiente local
+1. Leia `AGENTS.md`, `ARCHITECTURE.md`, `docs/PROJECT-STRUCTURE.md` e
+   `docs/ENVIRONMENTS.md` na referência escolhida.
+2. Confira branch, SHA, alterações locais e arquivos não rastreados. Preserve o
+   trabalho existente; use outra worktree quando necessário.
+3. Defina o problema, os contratos afetados e como verificar o resultado.
+4. Crie uma branch curta e instale o ambiente conforme o
+   [guia local](docs/INSTALLATION.md).
 
-Antes de criar sua branch:
+Use prefixos como `fix/`, `feat/`, `docs/` ou `refactor/`. Faça mudanças pequenas;
+evite misturar uma correção com redesign ou reorganização ampla.
 
-```bash
-npm ci
-npm run setup
-npm run dev
-```
+## Preservar contratos
 
-O ambiente padrão é local e isolado. Veja [docs/ONBOARDING.md](./docs/ONBOARDING.md).
+- Identificadores técnicos em inglês; textos da interface em português brasileiro.
+- Preserve rotas, campos JSON/SQL, IDs, seletores e chaves de armazenamento.
+- Resolva permissões e workspace no servidor. Não aceite um negócio arbitrário
+  informado pelo navegador como autorização.
+- Preserve a ordem dos scripts clássicos e os componentes existentes.
+- Migrations instaladas são imutáveis; alterações usam migrations incrementais.
+- Exports Git e workflows vivos do n8n são estados distintos.
+- Não introduza fallback silencioso de uma escrita remota para o navegador.
 
-## Fluxo recomendado
+## Validar e revisar
 
-```bash
-git switch main
-git pull origin main
-git switch -c feat/nome-da-tarefa
-```
+Execute primeiro os testes da área. Para JavaScript, use `npm test`; para
+formatação, `npm run format:check`. Interface exige navegador/responsividade;
+API exige testes de autenticação, validação e isolamento pertinentes. Testes
+Python que usam `TEST_DATABASE_URL` precisam de banco descartável. Falhas e casos
+ignorados devem ser informados, sem tratá-los como aprovação.
 
-Depois das alterações:
+Para documentação, confira links, comandos e formatação dos arquivos alterados.
+Não afirme que uma feature foi publicada com base apenas em um teste ou merge.
 
-```bash
-git status
-git add .
-git commit -m "feat: descreva a mudança"
-git push origin feat/nome-da-tarefa
-```
+Antes do commit, revise `git diff` e inclua os arquivos explicitamente com
+`git add caminho/do/arquivo`. Confira que não há credenciais, dados pessoais,
+dumps ou configuração privada no diff.
 
-Abra um Pull Request para `main`.
+Abra o PR para a **base revisada**, indicando o problema resolvido, o efeito da
+mudança e a validação executada. Informe dependências de outras branches. Push,
+merge e publicação são operações separadas; alterações em serviços reais
+dependem do responsável pelo ambiente e de um procedimento de retorno.
 
-## Branches
-
-- `feat/` — funcionalidade
-- `fix/` — correção
-- `refactor/` — manutenção da implementação sem mudar contratos ou comportamento
-- `ui/` — visual/interface
-- `docs/` — documentação
-- `chore/` — manutenção
-- `infra/` — Docker, Caddy, servidor/deploy
-
-## Antes do PR
-
-- rode `npm test` e `npm run format:check`;
-- rode `npm run test:browser` para validar frontend (veja [DEVELOPMENT.md](./DEVELOPMENT.md));
-- execute os testes Python e de backup quando alterar essas áreas;
-- teste o app em desktop/mobile se alterou UI;
-- valide a Caixa Unificada se mexeu no atendimento;
-- revise SQL se alterou banco;
-- rode `docker compose config --quiet` se alterou infraestrutura;
-- atualize documentação;
-- explique como testar;
-- explique rollback se houver impacto em produção;
-- confira que nenhum segredo entrou no diff.
-
-## Infraestrutura
-
-```text
-branch → PR → revisão → responsável pela VPS → validação → aplicação
-```
-
-Veja [docs/DOCKER.md](./docs/DOCKER.md) e [docs/ACESSOS.md](./docs/ACESSOS.md).
-
-## Nunca faça commit de
-
-`.env`, `.pem`, chave privada SSH, senhas, tokens, chaves de API, credenciais exportadas ou dumps sensíveis.
-
-## Revisar uma refatoração
-
-Separe formatação de mudanças de lógica quando possível. Compare a baseline com o resultado, explique o que foi simplificado e o que permaneceu por compatibilidade. Mantenha testes de erro, conflito, isolamento e recuperação; não ajuste expectativas apenas para tornar o CI verde. Migrations históricas e exports n8n não devem ser reescritos por preferência de estilo.
+Problemas de segurança seguem a [política de segurança](SECURITY.md). Não
+publique um segredo para demonstrar uma falha.
