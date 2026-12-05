@@ -112,18 +112,32 @@ async function run() {
         const amounts = await page
           .locator("#financeSummary .management-kpi > b")
           .evaluateAll((elements) =>
-            elements.map((element) => ({
-              text: element.textContent,
-              height: element.getBoundingClientRect().height,
-              lineHeight: parseFloat(getComputedStyle(element).lineHeight),
-            })),
+            elements.map((element) => {
+              // Grid can stretch the element beyond its text line.
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              const fragments = Array.from(range.getClientRects()).filter(
+                (rect) => rect.width > 0 && rect.height > 0,
+              );
+              const textBounds = range.getBoundingClientRect();
+              const elementBounds = element.getBoundingClientRect();
+              return {
+                text: element.textContent,
+                lineCount: new Set(fragments.map((rect) => rect.top)).size,
+                fits:
+                  textBounds.left >= elementBounds.left - 1 &&
+                  textBounds.right <= elementBounds.right + 1,
+              };
+            }),
           );
         assert.equal(amounts.length, 5);
         for (const amount of amounts) {
-          assert(
-            amount.height <= amount.lineHeight + 1,
+          assert.equal(
+            amount.lineCount,
+            1,
             `Finance amount split across lines at ${width}/${theme}: ${amount.text}`,
           );
+          assert(amount.fits, `Finance amount overflows at ${width}/${theme}: ${amount.text}`);
         }
         financeStates++;
       }

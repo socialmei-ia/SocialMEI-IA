@@ -1,65 +1,53 @@
-# Segurança — SocialMEI.IA
+# Segurança
 
-O SocialMEI.IA é um projeto acadêmico em desenvolvimento, mas a infraestrutura deve seguir práticas básicas de produção.
+## Relatar uma vulnerabilidade
 
-O login do frontend é local e demonstrativo: não autentica usuários nem protege o endpoint remoto. O export de leitura n8n ainda usa CORS `*` e não configura autenticação. Resolva autorização/isolamento por negócio antes de expor dados reais. Credenciais técnicas nunca devem ir para `frontend/config.js`.
+Não abra uma issue pública com credenciais, dados pessoais, conteúdo de
+conversas, cookies, dumps ou detalhes que permitam explorar um ambiente real.
+Use o recurso privado **Report a vulnerability** do GitHub, quando estiver
+disponível, ou o canal privado já combinado com o mantenedor. Este documento não
+estabelece um endereço de contato ou prazo de resposta que não tenha sido
+provisionado.
 
-Esta revisão removeu cabeçalhos Authorization literais dos exports experimentais. A validade dos valores antigos não foi verificada. Se eram credenciais reais, precisam ser revogadas pelos responsáveis; a remoção atual não limpa o histórico Git.
+Informe a referência Git, o componente afetado, o impacto e uma reprodução com
+dados sintéticos. Não teste a falha em contas de terceiros ou serviços reais.
 
-## Nunca publique
+## Limites de cada modo
 
-- `.env`;
-- `.pem`;
-- chaves privadas SSH;
-- senhas;
-- tokens;
-- chaves de API;
-- credenciais do n8n;
-- backups/dumps sensíveis.
+O modo local de demonstração usa o navegador e não concede acesso a um backend.
+Com autenticação remota habilitada, a API desta base usa sessões, validações de
+origem/CSRF e associação do usuário ao workspace. A proteção do gateway é uma
+camada adicional; não substitui a identidade individual do aplicativo.
 
-Use somente placeholders em `.env.example`.
+Com autenticação desabilitada, o workspace fixo é um modo de compatibilidade e
+não oferece isolamento entre contas de MEIs. Código ou export de integração não
+comprova que o endpoint publicado está protegido. Recursos e configurações de
+branches posteriores devem ser avaliados na sua própria referência.
 
-## Acesso individual
+## Dados e credenciais
 
-- use contas individuais sempre que aplicável;
-- não compartilhe conta root da AWS;
-- não compartilhe chave SSH privada;
-- não use login administrativo do banco como credencial de automação;
-- conceda Docker apenas a responsáveis pela infraestrutura.
+- Não versione `.env`, chaves privadas, senhas, tokens, cookies, credenciais n8n
+  ou backups com dados reais.
+- `frontend/config.js` é público: não coloque segredos nesse arquivo.
+- Exemplos e testes devem usar dados fictícios e contatos reservados, como
+  `usuario@example.test`.
+- Não conecte `TEST_DATABASE_URL` a produção; algumas suites truncam tabelas.
+- Não compartilhe contas administrativas, chaves SSH ou credenciais do banco
+  para conceder acesso ao produto.
 
-Veja [docs/ACESSOS.md](./docs/ACESSOS.md).
+Se um segredo for exposto, avise o responsável privadamente, identifique os
+consumidores e coordene a revogação/rotação. Remover o valor do último commit não
+o remove do histórico ou de cópias existentes. Não altere a chave de criptografia
+do n8n sem um procedimento que preserve suas credenciais.
 
-## Rede
+## Alterações operacionais
 
-- PostgreSQL permanece sem 5432 pública;
-- serviços web preferem HTTPS via Caddy;
-- novas portas públicas exigem justificativa e revisão.
+Mudanças em autenticação, banco, canais, rede ou publicação exigem alvo e estado
+atuais, menor escopo possível, backup quando necessário, retorno e verificação
+posterior. Endpoints de saúde não substituem um teste de autorização ou de
+isolamento. A [manutenção](docs/MAINTENANCE.md) descreve o fluxo público, sem
+distribuir configuração de ambientes reais.
 
-## Alterações sensíveis
-
-Faça backup e planeje rollback antes de migrations destrutivas, remoção de volumes, troca de credenciais, mudança da chave de criptografia do n8n ou alterações de rede.
-
-A chave de criptografia do n8n não deve ser trocada de forma improvisada, pois protege credenciais salvas.
-
-## Credencial exposta
-
-Se encontrar um segredo exposto:
-
-1. não publique o valor em issue;
-2. avise responsáveis por canal privado;
-3. identifique consumidores;
-4. planeje e execute rotação;
-5. atualize dependências;
-6. valide serviços;
-7. remova o segredo de locais indevidos.
-
-## Pilha opcional da equipe
-
-`compose.team.yaml` usa um gateway com autenticação individual e API/banco sem
-portas públicas. Somente o proxy HTTPS existente recebe a rede de entrada via
-`compose.team-proxy.yaml`. Todos os membros autorizados acessam o workspace
-`team`; o login visual local não controla essa autorização. Credenciais geradas
-por `tools/team-admin.py` ficam fora do Git. Consulte
-[docs/SERVIDOR-EQUIPE.md](docs/SERVIDOR-EQUIPE.md) para publicação, revogação,
-backup próprio e limites desse modelo. A pilha antiga não ganha autenticação
-automaticamente por este pacote; seus endpoints continuam exigindo revisão.
+Produção v7.9.11 e candidata 8.0 são referências distintas. Não há compromisso
+de suporte para toda branch histórica nem indicação de que a candidata foi
+promovida apenas por existir no GitHub.

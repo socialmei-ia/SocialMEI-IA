@@ -47,6 +47,7 @@ async function run() {
     checks.push(await require("./premium-charts-browser.cjs")(browser, origin));
     checks.push(await require("./adaptive-onboarding-browser.cjs")(browser, origin));
     checks.push(await require("./personalization-browser.cjs")(browser, origin));
+    checks.push(await require("./pages-demo-browser.cjs")(browser));
     const page = await browser.newPage({
       viewport: { width: 1440, height: 1000 },
       reducedMotion: "reduce",

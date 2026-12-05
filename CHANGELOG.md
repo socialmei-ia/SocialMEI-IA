@@ -1,5 +1,23 @@
 # Changelog
 
+## Documentação pública de manutenção — 2026-12-04
+
+- README atualizado com distinção entre a base histórica `main`, produção
+  v7.9.11 e candidata 8.0. Não há promoção ou integração de código nessa entrada.
+- Guias concisos de instalação local, API, manutenção e mapa da documentação;
+  contribuição deixa explícita a escolha da base de trabalho e a preservação de
+  alterações locais.
+- Política de segurança diferencia demonstração local de sessões remotas e orienta
+  relato privado, proteção de dados e uso de bancos descartáveis nos testes.
+- Verificados os disparos dos workflows de `main` e a disponibilidade pública do
+  Pages. Fonte de publicação do Pages não confirmada em Settings; workflows e
+  configuração de publicação não foram alterados.
+- Esta entrada registra documentação preparada para revisão. Não cria tag,
+  release, publicação, migration ou mudança de ambiente.
+
+As entradas abaixo preservam o histórico da base e suas datas; não descrevem
+automaticamente a produção ou o conteúdo de uma candidata posterior.
+
 ## Correção do cadastro atrás de Basic — 2026-10-15
 
 - Bootstrap consulta sessão opcional com200/null, evitando que401 anônimo invalide o acesso Basic do navegador.
