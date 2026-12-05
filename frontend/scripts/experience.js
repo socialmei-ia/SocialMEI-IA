@@ -5,6 +5,19 @@
     return;
   }
   const screens = [...experienceRoot.querySelectorAll("[data-xp-screen]")];
+  if (
+    location.hostname === "socialmei-ia.github.io" &&
+    /^\/SocialMEI-IA(?:\/|$)/.test(location.pathname)
+  ) {
+    document.body.classList.add("pages-demo");
+    const notice = document.createElement("aside");
+    notice.className = "pages-demo-notice";
+    notice.setAttribute("role", "note");
+    notice.innerHTML =
+      '<p><b>GitHub Pages · Demonstração estática</b><span>Dados e cadastro ficam neste navegador. Use dados fictícios. A conta real e os canais estão na aplicação AWS.</span></p><a href="https://socialmei-ia.54-94-213-7.sslip.io/">Abrir aplicação na AWS</a>';
+    experienceRoot.prepend(notice);
+    document.getElementById("mainContent")?.prepend(notice.cloneNode(true));
+  }
   let onboardingStep = 1;
   let authMode = "register";
   const businessModel = window.SocialMEIBusinessProfile;

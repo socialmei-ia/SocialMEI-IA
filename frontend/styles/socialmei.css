@@ -4151,6 +4151,49 @@ body.experience-public {
   background: var(--bg);
   color: var(--tx);
 }
+.pages-demo-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px clamp(16px, 4vw, 48px);
+  border-bottom: 1px solid var(--border);
+  background: var(--sf);
+  color: var(--tx);
+  font-size: 13px;
+}
+.pages-demo-notice p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.pages-demo-notice b,
+.pages-demo-notice span {
+  display: block;
+}
+.pages-demo-notice span {
+  margin-top: 4px;
+  color: var(--mt);
+}
+.pages-demo-notice a,
+#experienceRoot .pages-demo-notice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pages-demo-notice a:focus-visible {
+  outline: 2px solid var(--bi);
+  outline-offset: 4px;
+}
+body.pages-demo .landing-page .landing-navigation {
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin: 12px auto 0;
+}
 body.experience-public #app,
 body.experience-public > .skip-link,
 body.experience-public > .modal-backdrop,
