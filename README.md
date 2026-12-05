@@ -15,15 +15,28 @@ JavaScript e API em FastAPI/PostgreSQL.
 O repositório preserva frentes de desenvolvimento diferentes. Confira a referência
 antes de instalar, contribuir ou interpretar uma funcionalidade.
 
-| Referência                                                                                                | O que representa                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `main`                                                                                                    | Base histórica de código, em `4336181` antes desta atualização documental. Não contém automaticamente as implementações das candidatas posteriores.                                                                |
-| Produção v7.9.11                                                                                          | Versão operacional informada pelo responsável. Sua implantação e configuração são administradas separadamente do código desta branch.                                                                              |
-| [Candidata 8.0](https://github.com/socialmei-ia/SocialMEI-IA/tree/feat/production-consolidation-20261127) | Frente de consolidação em `2883179`, com [validação de CI aprovada](https://github.com/socialmei-ia/SocialMEI-IA/actions/runs/46703135047). Continua sendo candidata; essa execução de CI não comprova publicação. |
+| Referência                                                                                                     | O que representa                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `main`                                                                                                         | Base histórica de código, em `4336181` antes desta atualização documental. Não contém automaticamente as implementações das candidatas posteriores.                                                                |
+| [Produção v7.9.11](https://github.com/socialmei-ia/SocialMEI-IA/tree/71d7598302e48a50f49d78c0c24291221c899101) | Referência do frontend publicado. A execução AWS usa configuração, credenciais e componentes de atendimento administrados separadamente.                                                                           |
+| [Candidata 8.0](https://github.com/socialmei-ia/SocialMEI-IA/tree/feat/production-consolidation-20261127)      | Frente de consolidação em `2883179`, com [validação de CI aprovada](https://github.com/socialmei-ia/SocialMEI-IA/actions/runs/46703135047). Continua sendo candidata; essa execução de CI não comprova publicação. |
 
 Esta atualização altera apenas documentação. Não integra a candidata 8.0 em
 `main`, não publica o frontend e não modifica a produção v7.9.11. Versões visuais,
 versão do pacote de ferramentas e SHA Git são identificadores diferentes.
+
+## O que foi comprovado
+
+- Em produção, o site Premium foi conferido com 136 arquivos do manifesto
+  publicado. A aplicação opera com PostgreSQL e Caixa Unificada. O WhatsApp
+  usa WAHA GOWS. O Instagram registra atividade confirmada em uma conexão
+  Meta e o n8n executa fluxos do ambiente AWS.
+- Na candidata 8.0, a homologação isolada passou por login, troca de negócio,
+  Agenda, Caixa–CRM, conversão de oportunidades, estoque, recebíveis,
+  estornos e rascunhos da Divulgação. Esses resultados pertencem à candidata.
+- Os ensaios isolados verificaram a restauração do PostgreSQL e a recuperação
+  de workflows e credenciais do n8n com a chave da geração. As automações
+  ficaram inativas durante o ensaio.
 
 ## Experimentar a base local
 
