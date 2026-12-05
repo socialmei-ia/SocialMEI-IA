@@ -1074,6 +1074,7 @@ let resizeTimer;
 addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
+    resizeTimer = undefined;
     applySidebarState();
     if (currentView === "Visão Geral") {
       renderDashboardChart();

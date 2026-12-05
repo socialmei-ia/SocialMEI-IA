@@ -95,6 +95,9 @@ module.exports = async function visualRefinementFlows(browser, origin, errors = 
       }
     }
     await page.setViewportSize({ width: 390, height: 900 });
+    // Complete the resize that closes drawers before testing keyboard focus.
+    await page.evaluate(() => dispatchEvent(new Event("resize")));
+    await page.waitForFunction(() => resizeTimer === undefined);
     // Explicit fixture for focus and inbox interaction regression.
     await page.evaluate(() => {
       sessionData.conversas.push(structuredClone(legacySessionExamples.conversas[0]));
