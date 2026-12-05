@@ -101,6 +101,7 @@ as suites da área. Testes de integração exigem PostgreSQL **descartável** e 
 limpar fixtures. O [guia de contribuição](CONTRIBUTING.md) explica a seleção dos
 testes e da base de trabalho.
 
-Código, CI e implantação devem ser conferidos separadamente. O repositório não
-possui uma release publicada ou tag de versão nesta revisão documental de
-04/12/2026; os marcos operacionais estão identificados por branch e SHA.
+Código, CI e implantação devem ser conferidos separadamente. A
+[release frontend-v7.9.11](https://github.com/socialmei-ia/SocialMEI-IA/releases/tag/frontend-v7.9.11)
+identifica a referência pública do frontend publicado; não promove a candidata
+8.0 nem substitui o inventário dos componentes e da configuração do ambiente.
