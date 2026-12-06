@@ -15,9 +15,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 2
       - name: Rebuild and verify installation files
         run: |
+          git fetch --depth=1 origin 2883179ac087d88d3664c2a9733d496e084d1e6d
           python3 tools/installation-lab/build.py "$RUNNER_TEMP/socialmei-install"
           python3 "$RUNNER_TEMP/socialmei-install/tools/install.py" verify
       - name: Start the package through its normal installer

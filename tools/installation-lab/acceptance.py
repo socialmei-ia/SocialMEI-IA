@@ -1,6 +1,6 @@
 """Exercise only the runner's synthetic installation and a disposable restore."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 import hashlib
@@ -12,6 +12,7 @@ import ssl
 import subprocess
 import sys
 from urllib.request import HTTPSHandler, ProxyHandler, build_opener
+from zoneinfo import ZoneInfo
 
 
 def install_module(root):
@@ -83,7 +84,7 @@ def check_domains(install, cert, root):
         "scheduled_for": time_slot.isoformat(), **operation(),
     })
     assert get("/agenda/appointments")["items"][0]["id"] == ap["id"]
-    today = date.today().isoformat()
+    today = datetime.now(ZoneInfo("America/Recife")).date().isoformat()
     sale = post("/vendas", {"cliente_id": client["id"], "produto_id": product["id"], "data": today,
                            "quantidade": 2, "preco": 19.5, **operation()})
     assert get("/vendas")[0]["id"] == sale["id"] and sale["estoque_aplicado"]
