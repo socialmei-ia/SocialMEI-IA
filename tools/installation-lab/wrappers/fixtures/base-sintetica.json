@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "workspace": "Estúdio fictício 2883179",
+  "client": {
+    "nome": "Cliente Sintético Um",
+    "email": "cliente1@example.test",
+    "tags": [
+      "Amostra"
+    ]
+  },
+  "products": [
+    {
+      "nome": "Caderno Fictício",
+      "tipo": "Produto",
+      "preco": 19.5,
+      "custo": 7.2,
+      "estoque": 12,
+      "minimo": 2
+    },
+    {
+      "nome": "Consulta Fictícia",
+      "tipo": "Serviço",
+      "preco": 45,
+      "duracao_minutos": 30
+    }
+  ]
+}
+

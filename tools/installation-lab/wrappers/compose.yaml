@@ -1,0 +1,102 @@
+name: socialmei-install-2883179
+services:
+  database:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    platform: linux/amd64
+    restart: "no"
+    environment:
+      POSTGRES_USER: preview
+      POSTGRES_DB: socialmei_preview
+      POSTGRES_PASSWORD: ${INSTALL_POSTGRES_PASSWORD:?Use tools/install.py}
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "preview", "-d", "socialmei_preview"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    image: socialmei-install-2883179-api:local
+    platform: linux/amd64
+    restart: "no"
+    build:
+      context: ./python-service
+    command: ["python", "/maintenance/team_migrate.py"]
+    environment: &db
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: preview
+      POSTGRES_DB: socialmei_preview
+      POSTGRES_PASSWORD: ${INSTALL_POSTGRES_PASSWORD:?Use tools/install.py}
+      PYTHONPATH: /app
+    volumes:
+      - ./tools/team_migrate.py:/maintenance/team_migrate.py:ro
+      - ./database/migrations:/migrations:ro
+    networks: [database]
+    depends_on:
+      database:
+        condition: service_healthy
+  api:
+    image: socialmei-install-2883179-api:local
+    platform: linux/amd64
+    restart: "no"
+    build:
+      context: ./python-service
+    environment:
+      <<: *db
+      SOCIALMEI_SHARED_DATA_ENABLED: "true"
+      SOCIALMEI_WORKSPACE_SLUG: preview
+      SOCIALMEI_WORKSPACE_NAME: Instalação privada
+      SOCIALMEI_AUTH_ENABLED: "true"
+      SOCIALMEI_AUTH_ORIGIN: https://127.0.0.1:8443
+      SOCIALMEI_REGISTRATION_MODE: open
+      SOCIALMEI_CORS_ORIGINS: ""
+      SOCIALMEI_RECOVERY_MODE: disabled
+      SOCIALMEI_MESSAGE_ENRICHMENT_MODE: disabled
+      SOCIALMEI_CHANNEL_INGRESS_MODE: disabled
+      SOCIALMEI_CONTENT_PREPARATION_MODE: disabled
+      SOCIALMEI_INSTAGRAM_MODE: disabled
+      SOCIALMEI_INSTAGRAM_RUNTIME_MODE: disabled
+      SOCIALMEI_WAHA_INGRESS_MODE: disabled
+      SOCIALMEI_WHATSAPP_BOT_ENABLED: "false"
+      SOCIALMEI_PUBLIC_BOOKING_ENABLED: "false"
+    networks: [database, application]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/db', timeout=3).close()"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  web:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    platform: linux/amd64
+    init: true
+    restart: "no"
+    ports: ["127.0.0.1:8443:8443"]
+    volumes:
+      - ./tools/preview/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend:/srv/frontend:ro
+      - certificates:/data
+    networks: [application, edge]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "--no-check-certificate", "https://127.0.0.1:8443/__preview"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      api:
+        condition: service_healthy
+networks:
+  edge:
+    driver: bridge
+  database:
+    internal: true
+  application:
+    internal: true
+volumes:
+  database:
+  certificates:
+

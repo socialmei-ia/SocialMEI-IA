@@ -1,0 +1,1258 @@
+{
+  "revision": "2883179ac087d88d3664c2a9733d496e084d1e6d",
+  "runtime_files": {
+    ".env.example": {
+      "sha256": "8fe75ad019d6ca2a0736d461baf6fa6f0916d030a1de75fa8119b4458d309be9",
+      "wrapper": true
+    },
+    "compose.yaml": {
+      "sha256": "9adfec142809efab808cd2040937705ea342b3c2ac44aec3fc1de855bf416803",
+      "wrapper": true
+    },
+    "database/migrations/001_initial_socialmei_schema.sql": {
+      "git_blob": "b356dd3233412ee2b9e320a46a58319c2e32fddc",
+      "sha256": "aba3211de08dbf1277f4e1b729f5cfc48759aacad11e0acd08fa32b11f7f3beb"
+    },
+    "database/migrations/002_shared_crm_foundation.sql": {
+      "git_blob": "3cd38472fa9765bad9cea095ad91965ad5a4ef3e",
+      "sha256": "f9f6bac993034f68ca138930dbaaefe1bbe5365939a2526729fc289f99d6f047"
+    },
+    "database/migrations/003_client_contract.sql": {
+      "git_blob": "c259d0562a63f4eca9efe75a8326bce70b016393",
+      "sha256": "6ccd53cbc183a1524d04de88b446fbb5143fab5d42d9b8794482c1cd89e737f6"
+    },
+    "database/migrations/004_client_import.sql": {
+      "git_blob": "eeca94821c5582d04a4a66c0574008d1c6c2b5a1",
+      "sha256": "2f8c6ad4ba3b6a0f7d5c48dbaa1849db7adac898603eaf4982ad95f680628af6"
+    },
+    "database/migrations/005_shared_catalog.sql": {
+      "git_blob": "0584d21d743d57b5912851152780b57eb7c032e7",
+      "sha256": "cb975af2ba727bd210ddf554fa29cdd0f5ef441e531404724f385873a030c339"
+    },
+    "database/migrations/006_shared_sales.sql": {
+      "git_blob": "51ebe15e62a7586c2065c7b3df4827f91b0e7fd2",
+      "sha256": "90bba9f0919612898cfcc8bbdeeef738c8dbf3268d0fe93d9f97f944b44a1912"
+    },
+    "database/migrations/007_shared_finance.sql": {
+      "git_blob": "f772bdc4d806eb630af9d61f0dcdfdc71068af1f",
+      "sha256": "0afaf3edd839524973b564a6378a4d32050d91e09f414aaab2bb0795538e00c8"
+    },
+    "database/migrations/008_workspace_transfer.sql": {
+      "git_blob": "44586aeea3584a26c17308c3e45fd1c66b2c1b1d",
+      "sha256": "8869f6191548478992259e885cea9806cf95c804e9e104ed5fb75d4c365bb106"
+    },
+    "database/migrations/009_shared_channel_foundation.sql": {
+      "git_blob": "fa66c14bdcf4599e742b894428e5e2218371b0f1",
+      "sha256": "963a59bbf43f0e6f74e2d698134ac0985423c93cb3bdf105c627a6b7e82e8d16"
+    },
+    "database/migrations/010_account_authentication.sql": {
+      "git_blob": "b1c3c3ef5e6b1d2eb915bd623658bcefe0b87e39",
+      "sha256": "164ebd0cfcd1792362b10cb80fbcdfda87c2cc3b06178c23ddb48c7d31668169"
+    },
+    "database/migrations/011_crm_workspace_links.sql": {
+      "git_blob": "d7d938d85b1262b4c6d715377b1b80cf713e78b8",
+      "sha256": "12277b77470496f8f2820c2bfd980b61f0a1be7c5411162c9ccba097223662e2"
+    },
+    "database/migrations/012_instagram_simulation.sql": {
+      "git_blob": "ae730002393215a6e10106c6bb2f3b08ad8f8266",
+      "sha256": "c415720340ac0076cd531183607e429f001148ed12a382045339d7fe79e1a983"
+    },
+    "database/migrations/013_workspace_profile_sync.sql": {
+      "git_blob": "f42692e64135efbb1a4d7711431b4fd371df01c1",
+      "sha256": "455353e23485c9dfa52f5c5785cbec6483b75e967846e0bcd70fef92bb56f776"
+    },
+    "database/migrations/014_message_enrichment.sql": {
+      "git_blob": "1e410e41e3e6e31e06a02300864b5b84432e71d4",
+      "sha256": "65ce8ffa6501325ed62d8a423bcae91f6a6a5ba86c725439e0f6dae08108053e"
+    },
+    "database/migrations/015_content_preparation.sql": {
+      "git_blob": "3f921f41c9c4836485211713faa5f0da63da6d41",
+      "sha256": "80483bf7ae8ce656ad05f7303046858b4aecb6ab9bf9ae2e9c9c878bd3762632"
+    },
+    "database/migrations/016_opportunity_lifecycle.sql": {
+      "git_blob": "be230e0f3547dfc3e6c5edd7a061a161fa9b8668",
+      "sha256": "c6e78b3e2b1a521dec66f2b505d75bc8d9383c5e67aa38097cf3d27031bddd9b"
+    },
+    "database/migrations/017_integration_setup.sql": {
+      "git_blob": "90795f9ebbe8822b0b9231b4c45aa8cc19f46dca",
+      "sha256": "c6c8cf593a2bc00c0674e0ef542f935c75b194c50e73dfdec17e6cbc0bce7e5a"
+    },
+    "database/migrations/018_instagram_provider_lab.sql": {
+      "git_blob": "f6cbd4095c6a03dbb633228e98793ed0c9170d7c",
+      "sha256": "aa3264dbb080f264b1d70c967eeff8cf61132eb362d890b3335b6de53ad81cf2"
+    },
+    "database/migrations/019_instagram_persistent_oauth.sql": {
+      "git_blob": "6a0bc6b02c583b2300bee30e712b5a764a617386",
+      "sha256": "2648933497bd481c5a13261f1d6cf6e88eace26eaf0ebc9ef3247875a03296c4"
+    },
+    "database/migrations/020_instagram_durable_webhook.sql": {
+      "git_blob": "5a06ddfb8690e60e59e54daead80c659b11d9062",
+      "sha256": "63916f6995def12fbf2e0ed106ffb08b9bdd5acd5a5c632700217711ba63523a"
+    },
+    "database/migrations/021_instagram_direct_outbox.sql": {
+      "git_blob": "c95d4fc2c129c5e3ebf41e5852fcf11326cfc4e1",
+      "sha256": "104ca122708d1046f8329272109ffd3dcdca7fa2acd5f432b3dcd9291ba74872"
+    },
+    "database/migrations/022_opportunity_planning.sql": {
+      "git_blob": "341b6859b1ca750036ab87c5af081af52784c704",
+      "sha256": "c6cf8b7ba1f28e2f7b0fbb73da3dc1ec342555e50558ded655bf2799bc4b50d9"
+    },
+    "database/migrations/023_waha_durable_ingress.sql": {
+      "git_blob": "def7005d68783c5bea8ee5b55a082f98ccdfb0b4",
+      "sha256": "c6d28813f415f73d9a380461fb72142c5ac243c18ef3cfb4a6da2e2182702d89"
+    },
+    "database/migrations/024_account_recovery.sql": {
+      "git_blob": "1d7dcbedfe4a0f85ae91f38b8ebaa0860b0326b8",
+      "sha256": "c89bf75be86b756c03ed8e281cf0afc02c87a6581ae2e9ad33a7e9cff34d1265"
+    },
+    "database/migrations/025_session_management.sql": {
+      "git_blob": "f4b4e82ecb4679dbaf438e62661dd8d13a82aa9f",
+      "sha256": "0454186cf44b64a6127f73dbd714047b4aabb6df56db3e1d93bd6ba8a4417fe3"
+    },
+    "database/migrations/026_recovery_delivery_queue.sql": {
+      "git_blob": "84f20cef0a8bdd1ff5a9aa129deffeb751f7c9e3",
+      "sha256": "0a8fcbf706854d81970100e87681550df03798fc6ca4adcf30d1f7bcbbd28469"
+    },
+    "database/migrations/027_instagram_image_publications.sql": {
+      "git_blob": "a26b527573a3263de34cc661b87e4d930a261b9e",
+      "sha256": "a87a88bb542c07bdf01a6fce6033bdf16f671442c0d763ec79f2033cb78b49a5"
+    },
+    "database/migrations/028_instagram_temporary_media.sql": {
+      "git_blob": "3850490a02e03ec71a6382e74545c680df9efd93",
+      "sha256": "10e3f4353394c8befd4460d1c16fcc85d19e2432a21fec5b1cc6736a8508b63f"
+    },
+    "database/migrations/029_workspace_pdf_knowledge.sql": {
+      "git_blob": "8ee08889d6fb63f44ad2124d341f092b086ce8c7",
+      "sha256": "28e249ba388d7d282d79e796f29d99e924a08c3f9fa0c802af5b29434a0de017"
+    },
+    "database/migrations/030_whatsapp_catalog_access.sql": {
+      "git_blob": "a1b771bb78edf6b2f1495698a9bd534bbb8e1263",
+      "sha256": "f28a28ef3b52c88f7698283001811778ca7a7bd87dc5f5ac976020c540b4a703"
+    },
+    "database/migrations/031_report_viewer_role.sql": {
+      "git_blob": "653a3b57c9dc717a9dc26750466a5d4fe49b8e60",
+      "sha256": "fa3531211eb0ac43cb5aecdb4e40de869123968dd2d4c1798c4432414b8ad7c0"
+    },
+    "database/migrations/032_whatsapp_bot_conversations.sql": {
+      "git_blob": "77b3770ea90b8f4c1fe431cd25ac51298ac68b8c",
+      "sha256": "ddcb196647dd5d0876aa3fe9a482342f2c2f2cfaff2a8bcebc2909f4662a732f"
+    },
+    "database/migrations/033_provider_sentiment_jobs.sql": {
+      "git_blob": "cf3d93e6f298deef87e30f0d8efc43a79daee2b1",
+      "sha256": "3dabb55641313d04a9772b4c3ccea0ff13e7db54146023b3c8ac482298688286"
+    },
+    "database/migrations/034_workspace_agenda.sql": {
+      "git_blob": "949719b1e4389bc88da69e668371c9d3f02284b4",
+      "sha256": "a3c6558208a2e0398b5c6c0dd71c53ee811c813f1b0a0137c79dc46bd5dab190"
+    },
+    "database/migrations/035_whatsapp_human_outbox.sql": {
+      "git_blob": "84548f8173aec87fa26c79a09923669cbc6cf366",
+      "sha256": "1c319f7da8d94257493d2359b5cb07789598aa3da00ddaaee03476343a4e654b"
+    },
+    "database/migrations/036_service_appointments.sql": {
+      "git_blob": "ed79a3825f8e470ed9e4e22e8f1d3c9500050196",
+      "sha256": "be5c0138c5663a9d6ed99789d4c5c84052e38a8658bc7a4ada70661b4a9ec893"
+    },
+    "database/migrations/037_catalog_details.sql": {
+      "git_blob": "fbcdd24a9cf0be41a8328383b479e0ef6ac198db",
+      "sha256": "b3b032226da31c4fed40415d565d28250d24fe65918698cb7d52b1a230846b47"
+    },
+    "database/migrations/038_inbox_customer_link.sql": {
+      "git_blob": "4af6a04d0e5887431bd6d812802f157547570b73",
+      "sha256": "4442c3d48eb7b7b9cfee16ceae078e9515c94623d81011635be7598410ebbb99"
+    },
+    "database/migrations/039_instagram_auto_menu.sql": {
+      "git_blob": "afb7f602a7c870f44a9dfb6e7193cfd0198af775",
+      "sha256": "8be6abe3ed84c5ded1a5312944ad9e6b67fad913ffeba97ea7d9855b58b41638"
+    },
+    "database/migrations/040_identity_activation.sql": {
+      "git_blob": "4a4273f9fb6dabb5304d25c5fd267fc0b1e37346",
+      "sha256": "ae44733cc8ea29febe360fb2482034db93d81bda76f0bc8dc8df92cd5e59087a"
+    },
+    "database/migrations/041_whatsapp_channel_lifecycle.sql": {
+      "git_blob": "d972b6a7fc0e9e80ffe715b6a42cca7dbedd6ff8",
+      "sha256": "3a07ddd8a0706df5d7d0bc8b121c46e4e127c560828e6ce209e562db5895905f"
+    },
+    "database/migrations/042_production_media_and_inbox.sql": {
+      "git_blob": "0fda104868aa1964c8fa072ffeef9420403ec361",
+      "sha256": "b243aa146e8cece5d2bd97dee1ca4ba99220ea64fbf6a4cf60b7f58aa81fee94"
+    },
+    "database/migrations/043_inbox_personal_restore.sql": {
+      "git_blob": "cab936da9790415ca237b80fe8b40d5571d52ede",
+      "sha256": "ec9db6a1dbd558891f1847c74b9a56e9a73de8a76742679c5986794a4ab29670"
+    },
+    "database/migrations/044_inbox_personal_preferences.sql": {
+      "git_blob": "bd2cc332f5a860d655c645423628385f0b301009",
+      "sha256": "ea914bbcad3eca0930274f57d765bd59b86c82817dc74d30516e057f0db4bfab"
+    },
+    "database/migrations/045_production_commercial_intent.sql": {
+      "git_blob": "188396c7022dab05582104fd0303641ac60f413f",
+      "sha256": "5a05fc44452f2021cc6cb69ebd0d37e8e0ad73b63578b28465990f76f8681386"
+    },
+    "database/migrations/046_inbox_pin_and_snooze.sql": {
+      "git_blob": "892df9e1f16f0c341d03fb804a3e225efdd3c610",
+      "sha256": "2818f7a25eca6312a76755935276757bddeb66e8a08744b9287e2e832cbfcb44"
+    },
+    "database/migrations/047_instagram_inbound_media.sql": {
+      "git_blob": "8d2068ac6a26dfb0e9cce735a8eb00c4402973e2",
+      "sha256": "ee0bddb54dc59964da6c5cd7c5e31bb7f32c4634e0a405e7419be625a8f53e14"
+    },
+    "database/migrations/048_instagram_scheduled_images.sql": {
+      "git_blob": "32740dc36bca781aa591e8dd835b6afc4a2f661a",
+      "sha256": "c47ab74e3b354a6ecf3f80d5ef94d9ae58266cfc7b3895e1eb8221221e85c32f"
+    },
+    "database/migrations/049_mei_tracking.sql": {
+      "git_blob": "55a9ecdca8235602f571eec8191ea8972dc49d5a",
+      "sha256": "4480d317685cd609421f3c3239445b053a1c5cae8a1b0d034c80aff1ca8c14d3"
+    },
+    "database/migrations/050_finance_categories.sql": {
+      "git_blob": "7aa751b4d19feebe69681ddd0cf87bc8c0e4f2e3",
+      "sha256": "3b5e4a7bb5f6da31b8e0463d264c9ecc78fec62e2ef93ea99a43f7edc77e7424"
+    },
+    "database/migrations/051_finance_settlements.sql": {
+      "git_blob": "beb58b7dd2ac24e7f3be73264c7763d0a24ca2e1",
+      "sha256": "546b76c792344426ec0575c85d6a580862bdc0d2cb51b820d7d926e07e9c452e"
+    },
+    "database/migrations/052_finance_sale_receivables.sql": {
+      "git_blob": "91e5aa9044b6c8701a875ba54417f6fe38ec6428",
+      "sha256": "b1a8d124f715d8cd1cd41d52a7836743e0748a82bae309dc434e561e61d325c0"
+    },
+    "database/migrations/053_mei_das_records.sql": {
+      "git_blob": "61ff01f50d8ecf7ef7eea85775cd386f555e4a6e",
+      "sha256": "99aebc42c737715ef7f3d586c253af3d3b3ff9eda3e5fdb99da6ff666bb5a828"
+    },
+    "database/migrations/054_editorial_drafts.sql": {
+      "git_blob": "aacb2b0a1de20f4f9d10285e2416731f26d07331",
+      "sha256": "9a82e2b0f4e132abc9e0f16661d47c67ba75c0e150ee963d7e0c4b1634127946"
+    },
+    "database/migrations/055_stock_movements.sql": {
+      "git_blob": "df09c34450babc33686ebc401826be02a8adf4d2",
+      "sha256": "5f0b13fdb283a285a2b479505bcfbcd3e4fa5d5b6af196105397d02c1d30443f"
+    },
+    "database/migrations/056_editorial_draft_assets.sql": {
+      "git_blob": "f3e896bdc52690d6b77f72888968c7d8d16630d7",
+      "sha256": "5ffdf8bf8c50bbdaa4198a1b689dd4c6039ea129250b26fc2ce669f1982a3784"
+    },
+    "database/migrations/057_instagram_media_interpretation.sql": {
+      "git_blob": "bf0f148aecdf6b7a6b47fb6151d6fccbdf1c5148",
+      "sha256": "95db7ef22d45c2846bc15ec044ec1c1b696ed83fe7b7229f996806047853b489"
+    },
+    "database/migrations/058_appointment_attendance.sql": {
+      "git_blob": "05a65ea1de0332d4b6eb718e387bfcc2287137c0",
+      "sha256": "ffd7e8ffd00d587ccb5bde40b0fbef2af5f89433bf14800cec1cf9f871fb198f"
+    },
+    "database/migrations/059_channel_attendance.sql": {
+      "git_blob": "27223af04056660ec3547448a78ad6c98c6747e6",
+      "sha256": "d0bc164e3a40c78ab1830a8927f385c074eb221648ce6c549252206d629fb1b6"
+    },
+    "database/migrations/060_appointment_reminder_preferences.sql": {
+      "git_blob": "8d002d9c68f1dc9c04c134fe5010abf68018d04e",
+      "sha256": "4d3520b37b142ebab625b98e3427574eb6ef23acedc01cb523c0cf9c08911c24"
+    },
+    "deploy/premium-v7911/CHANGELOG-v7.9.11.md": {
+      "git_blob": "1ffa2d8f296c8a82d0ef839e1d4326a8f1d76d38",
+      "sha256": "4443b365d4e4e2282ee0ec5769ecd2dc8305ccbdf7fa70bc44ecf2d1efb53b95"
+    },
+    "deploy/premium-v7911/candidate-manifest.json": {
+      "sha256": "e6b6ee8818742ac8586488c4f160033773216c11afa3d70fd95b7a5da408f0b7",
+      "wrapper": true
+    },
+    "deploy/premium-v7911/files.json": {
+      "git_blob": "53c1ff3a41bfa15212297bad5eb22f518ef1cea2",
+      "sha256": "4989ce10d09a4def49f7ce23961861c74ac5008a69e362d0e69999f28edbf686"
+    },
+    "deploy/premium-v7911/source-manifest.json": {
+      "git_blob": "218b3ccbb97a458e7689a310b5fc4da0368fe41b",
+      "sha256": "945b8eb6b055a542070d9d126c489054729688e34bf14c38fb0f0599652c1e92"
+    },
+    "fixtures/base-sintetica.json": {
+      "sha256": "04d86aa66816b315b9bad466ba04800a5f0d8a87cc4c45c5c4425e77117c4057",
+      "wrapper": true
+    },
+    "frontend/admin.html": {
+      "git_blob": "a71184da128ae2e25777c6740d5e203a2a56aefa",
+      "sha256": "5df296d94e98cd4f827843ab9602320c2424d8bbe5dce63a90788596231d5892"
+    },
+    "frontend/agendar.html": {
+      "git_blob": "1fc3af6ca44529fef3381de92deed4eae8afad69",
+      "sha256": "9ccdcb6a180b535c21f5bdc512a210a513b06b69fb32f16bc7408ac01cec139b"
+    },
+    "frontend/assets/INTER-LICENSE.txt": {
+      "git_blob": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
+      "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+    },
+    "frontend/assets/apple-touch-icon.png": {
+      "git_blob": "46142f4fcd06978c2efb5487b33951f15eff01d6",
+      "sha256": "264427a13001f7ffaec0ea759f62f8c5ea24dccbe8cddbfce018c9e5a8353499"
+    },
+    "frontend/assets/brand-icon.png": {
+      "git_blob": "5864d2e9553e9b766f308d350345b82c120e80ec",
+      "sha256": "d046ce2c613f92e85412d7ab7e405ae91c6425231d2adafed92e66650ed25b2c"
+    },
+    "frontend/assets/favicon-32.png": {
+      "git_blob": "f354698869820aa2dc9c86c8c1479a189be2a686",
+      "sha256": "f105119f0ef1507b30c09eee1d8bdb84dc80bf1258dc3d372d70c2b9c0e05370"
+    },
+    "frontend/assets/favicon-64.png": {
+      "git_blob": "2fcbbda6bb63300148588b03ed8ec0c070ce1a2b",
+      "sha256": "8cc5626dfc10bedfed580137dbf0a62a35c80f6ec3da93dbb8a62f38383f9978"
+    },
+    "frontend/assets/icon-192.png": {
+      "git_blob": "891376b852fefd2cc025e3f0f04800adba340e4f",
+      "sha256": "3a6dcc8e31dac7213a181e0cf570f805ca0fd3e1e8416aad59d7fa464b07479c"
+    },
+    "frontend/assets/icon-512.png": {
+      "git_blob": "5ac92dc2d5b3f8082e6e088f85f3add23d85047e",
+      "sha256": "53bf005167dad6fdc6e3500b2d135b336376ba42c85d18c35ef96c71e22d388e"
+    },
+    "frontend/assets/inter-variable.woff2": {
+      "git_blob": "d15208de03cd1ad7c5199f0a0ce915fe841e4722",
+      "sha256": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62"
+    },
+    "frontend/assets/logo-socialmei.png": {
+      "git_blob": "2ed063bda764121fb7297e45f248888103fa00c2",
+      "sha256": "813aac0cd14fc012d3c879afc63dadaae7f77953b6bf32b143c6383d484b5342"
+    },
+    "frontend/assets/socialmei-og.png": {
+      "git_blob": "af7ae25b845b78f82ff0685d0b55f05d7cc09a42",
+      "sha256": "000f6d7c17d825ff8f7d7848bce4d284931bdcfc2b232d8dba8fdf496368da02"
+    },
+    "frontend/ativar.html": {
+      "git_blob": "718c9b14e96e7a30390ab1744bced161387375c0",
+      "sha256": "d1e66d7209e7fd1cf8727371dec8456366696967e534a475bcc654fb39711452"
+    },
+    "frontend/config.js": {
+      "sha256": "93e040017db1f2ab87266b470198ce6b8bf11dbe2865264f407f2e23892c373e",
+      "wrapper": true
+    },
+    "frontend/entrada.html": {
+      "git_blob": "e55d9f693321bde1034483cdfaa7f4137faf6ae3",
+      "sha256": "8cdbbdb7714beea755d6c6f7ff2e901fc67dc5b65d6090afed1197d01476a9c9"
+    },
+    "frontend/index.html": {
+      "git_blob": "abaa0c7c2c39315807352bbfde87ec6b4d30a7cc",
+      "sha256": "ab107b5222129bd391f257ae3f0b5e58724aa30a411954dbbfb6c6e7e8af0bc2"
+    },
+    "frontend/llms.txt": {
+      "git_blob": "86586a79d981640a0faaafbfec0cf244ffb1cdf6",
+      "sha256": "5c0b752924e54ba29e3d40cfa59a26fa71384a40ef56f33d51eae01c9d94e90d"
+    },
+    "frontend/relatorios-leitura.html": {
+      "git_blob": "9fccc3c3a1a9eb86c46cad88fad183655af500d1",
+      "sha256": "6488aece75a3620f80459b444d8eadc0ffec1393ede2aa0eeab5496c6ebfe2fd"
+    },
+    "frontend/robots.txt": {
+      "git_blob": "7036d1f1d8d0a6a2e0b3f54a856da1da0017a6dd",
+      "sha256": "54276c9edb03df9c4135c291ec271f548d125943358ebc2361f62a34b6e946e7"
+    },
+    "frontend/scripts/account-access.js": {
+      "git_blob": "85dec8b3ea205dbf1cb30cb12136985ce0a88a6a",
+      "sha256": "a599e1f90b67ef47654c74296e48dba3925fb61ecd8cdef71d56b00ca3371af6"
+    },
+    "frontend/scripts/admin-accounts.js": {
+      "git_blob": "bedc0f8e883f6a399340b0bea2b0e37ea3093178",
+      "sha256": "39fb62938e8142482f8b0d7635dbfc649e26d12d71c6041f2f20aa723f1b341f"
+    },
+    "frontend/scripts/agenda-hours.js": {
+      "git_blob": "8aa1275a245266734684947034345edf738575ba",
+      "sha256": "27240c29a8deaecc587626c37b6e7c048475c5af283091a2f4c18b21d82ad5b3"
+    },
+    "frontend/scripts/agenda-week.js": {
+      "git_blob": "75f03c8941a5a4f31ab6a4691a1cd70c287bbd39",
+      "sha256": "a2e94f292ece974f2c1ca236177334389034d018e629ba0dd8bfdd313e8a5a36"
+    },
+    "frontend/scripts/app-perfil.js": {
+      "git_blob": "2afcce32999a316c197cfb24b7a57a7cbc60c05e",
+      "sha256": "63e0addd4c9b8e192d538e04d26ccdf9239fe3bd2a5d387fa6abc3ee0a6af9e5"
+    },
+    "frontend/scripts/auth-store.js": {
+      "git_blob": "334fb6377d7061e88dd3c9a6b1e86daef7618cea",
+      "sha256": "9258f8a69aaf0dd58feacbd01132c209798cda8f89d37961df53ce68e9b74fcf"
+    },
+    "frontend/scripts/connections-hub.js": {
+      "git_blob": "b6f71171080f805c939167b07305a6003efdf7ab",
+      "sha256": "6f470264dd549b56e09e6776fe240fee94ce5b6cde67752d1701eb9dcd2876c1"
+    },
+    "frontend/scripts/entrada.js": {
+      "git_blob": "cf7fa6a235a4deff2d70960b89b9c4895bb4cd0e",
+      "sha256": "47eaccb6a87417b44cdbe35c01da7a31e4dbd798a2d92928c74f439f3f8086a4"
+    },
+    "frontend/scripts/hero-live-v65.js": {
+      "git_blob": "b466bf285c4e12ae1ccace1386d57acd1dad912a",
+      "sha256": "1807f47ceace09d2cdf26d16daedb1d19badef0bdbf53a81e4a815c60f0900ce"
+    },
+    "frontend/scripts/hero-wall.js": {
+      "git_blob": "412fea719f729bfe6e1100a7b4d633fae3c90a17",
+      "sha256": "441786b315af2d058a8599a68f4ec570d94f52ca870bd3e86d11a34aa18251b3"
+    },
+    "frontend/scripts/identity-entry.js": {
+      "git_blob": "71ced1e53d92173fc119ac3a51411b6c1b13d1a1",
+      "sha256": "59bc1af1ae91975bb3fdb71ae5680febca01606a6c26fc43a035e234ab4737b6"
+    },
+    "frontend/scripts/inbox-assist.js": {
+      "git_blob": "bb781d959df4cb3170e2e2738ff0d054976482c5",
+      "sha256": "30b2ed319df372106efef4020cb7435942dfc6d22abcb48d04b3eb4ccb7e560c"
+    },
+    "frontend/scripts/inbox-notification-sound.js": {
+      "git_blob": "e7316809240af637b7f0ac6fdfc71a535029b2b1",
+      "sha256": "d5e3cb1e2e9c9473cba53042e0128d7f19c80ba7c6793aaa841cbade61e9a523"
+    },
+    "frontend/scripts/instagram-publisher.js": {
+      "git_blob": "495554e6459be834a274b043ae044fd2e1610a57",
+      "sha256": "582dd9c01db994df4bca1a9ead44df486d9d6e11968804a1cbfac0ad3a785d71"
+    },
+    "frontend/scripts/intent-engine.js": {
+      "git_blob": "49a6f4ff397055363fb8c63cc4c82ced5c085edd",
+      "sha256": "af01003fe65ba7704dd132011b32d0d0840e2b0ee54cce791953c05ffa15e584"
+    },
+    "frontend/scripts/landing-content.js": {
+      "git_blob": "802c1aba9a200c29dfe7bc0494c0796223bc1070",
+      "sha256": "38b8c4b3f3ea9324007a3f9323b517268715cb81eb1411727208e658cfec4052"
+    },
+    "frontend/scripts/landing-flow-v62.js": {
+      "git_blob": "4cc16a3423a670346f8accb4b248ad282fd7c27f",
+      "sha256": "a72c29c668c218403da3659a2c8dfbe350faaa828ae2fcdd09e83b4c38f1698e"
+    },
+    "frontend/scripts/landing-v2.js": {
+      "git_blob": "4ee0820692fb8e43cc8b0aeed2383e3a06daaba2",
+      "sha256": "75eefcad9c008471a58178d72963dc9692649a9e01054250a18e31149d77ee34"
+    },
+    "frontend/scripts/lia-adapter.js": {
+      "git_blob": "b5373060f2015ebf21d9853ecb14f85c678a1074",
+      "sha256": "d3a4b3df885d02f7489ca601a26ac1f983ee4a9dbe9b657b9d0b57cadbb69dcd"
+    },
+    "frontend/scripts/lia-knowledge.js": {
+      "git_blob": "a45ce8dbc2d0cb087ccfa9ac9dbb3236255f5c68",
+      "sha256": "3e4effc74455c22489cfff677eb2b496cdc5325e04d08ebb837c0a7c912a96a9"
+    },
+    "frontend/scripts/lia.js": {
+      "git_blob": "13fcd630674ed6b9a5f12ec45da438d746250d23",
+      "sha256": "d146caedce5dd5686fa0f0efc683269e3813fcce060fbc3296ea5a143ce19227"
+    },
+    "frontend/scripts/premium-v5.js": {
+      "git_blob": "a77e4ec30a431f75fe792457fa410a076fb7a93f",
+      "sha256": "f5f049bb8e8e9e6c7a757af735f6904df441471d996bc77ae2e8788a3da6aa9d"
+    },
+    "frontend/scripts/public-booking.js": {
+      "git_blob": "fb7e0a5f8ef610250acd259b0e1dd8d2ee15cc89",
+      "sha256": "d7d0f2cf59792504483092cf277d3ff636a00ae214e3e24400733494b998182e"
+    },
+    "frontend/scripts/pv-auto-v65.js": {
+      "git_blob": "4b76afffe882c2c3ab9ca3c1f0463bd44954ea9b",
+      "sha256": "273386959f419d79301d85480dbfc9d22d90b74f9b0d8ed29c4b1cc0a007d473"
+    },
+    "frontend/scripts/report-viewer-details.js": {
+      "git_blob": "2a297c771254aaf76e875bd295d74b2f28b9a8d6",
+      "sha256": "00528d2c91484ae575b42fa29e7ad76624a6c7d1f6ec6c46e6f515b0011aeba7"
+    },
+    "frontend/scripts/sections-anim.js": {
+      "git_blob": "fe83312623347a02b0ff8812ca2af0f9840fdb39",
+      "sha256": "58a1e4269bbcf1e00ed0a9e6c453e05113e86d2604d6ea6d39961ea48f4dc4ce"
+    },
+    "frontend/scripts/sections-v3.js": {
+      "git_blob": "838ea18197216765b0cec10d046bc66e179f2b5d",
+      "sha256": "1ef3a3ffa4479e4d84e2ba8dd2f6c8a800217f2e398a374a0bebb461b59d1712"
+    },
+    "frontend/scripts/site-metrics.js": {
+      "git_blob": "b254f4f2fdcd5d931d2c5daad13db46c99383d6e",
+      "sha256": "8983d8935c400f3165b491b034d1463b4500eb578419864f23e62d8e43ac1d41"
+    },
+    "frontend/scripts/storage-and-themes.js": {
+      "git_blob": "90168cef7f4256f26fc80c2e38503cfb86ee64fa",
+      "sha256": "92bbe831da999b8a780105b856388fe59be2fe353c2e20659052da43f427508a"
+    },
+    "frontend/scripts/v22-account.js": {
+      "git_blob": "1c3d6c7b5a14bf7f1eb4bbce9329f16b5dca43ba",
+      "sha256": "214ea8c27235266342e55da5b9e160780e1d1906e77f58a65a20800137c5c4f8"
+    },
+    "frontend/scripts/v22-agenda.js": {
+      "git_blob": "1b7653d0da8a5ed8943097a3cc96ef230565a1d9",
+      "sha256": "9549e8c04c25be75b8dad8e080fb8b41f755097bd964be802eb50b88cc78d82d"
+    },
+    "frontend/scripts/v22-appointments.js": {
+      "git_blob": "cc4de1e79beab57d20d7872bcb630c3032ed74a6",
+      "sha256": "0f4923dbb463be3a3d0aa463cf0b2e446002a1d93c2f22208f2ae5bc116953dc"
+    },
+    "frontend/scripts/v22-backend.js": {
+      "git_blob": "998c6042864e3be922f24b67a9be3d878a3a7798",
+      "sha256": "d796a2199646bbd9da3e33b585a4ae8c9992caa5043a519b261dcfaddddf837b"
+    },
+    "frontend/scripts/v22-bootstrap.js": {
+      "git_blob": "7e4b70552afb3be93afd8ce0ba5430a97d6bdfd9",
+      "sha256": "ef522e6d868fd94fd3b04ce7ce0532b2c67ab33a20ae7b30ad2b8db32a8d4874"
+    },
+    "frontend/scripts/v22-business-export.js": {
+      "git_blob": "315a50c1591317c2fdf7788cf6a43acf7a56c7aa",
+      "sha256": "a343937da0fc90854771453ec7b1693f7f41e04d36cd7baf884dfbb8cd0a7f82"
+    },
+    "frontend/scripts/v22-business-start.js": {
+      "git_blob": "15caded65dc47b52ce47d5df95f932854bbd1d6c",
+      "sha256": "2858fc1df72ee6c6b926dfca679e58bcff9c0c525f7d0cc2a4d39db02209eb55"
+    },
+    "frontend/scripts/v22-businesses.js": {
+      "git_blob": "77cef0959f9e05312acbca2b7364155250cdc069",
+      "sha256": "c1b39b5558d54260f8ff7f25545745fb4e4cece332079329c6e9405e2ab49ee9"
+    },
+    "frontend/scripts/v22-customer-reporting.js": {
+      "git_blob": "2b8e2ec3b8ebf0b5ce3b697c10714c5e71dd321f",
+      "sha256": "5d2ab91e6f8cb3f0c0c33c55bf05c3c4805dd3d92738053482189764f1b1f693"
+    },
+    "frontend/scripts/v22-finance-reporting.js": {
+      "git_blob": "7c8b393d0f3f45e4b271c95d68ca5b690713eede",
+      "sha256": "2d06953e07239e4352b456e9cdf0e09db52bd1ad7c8f42cea0e42918758cb4bc"
+    },
+    "frontend/scripts/v22-frame.js": {
+      "git_blob": "82b8f5bc516b6dac5a2c7a2a2b75afd1b55e6371",
+      "sha256": "c4d322ce104a95ec9ebb89abc7f7c11f02a8d0f801ef6fa9ae9ff3f488e28474"
+    },
+    "frontend/scripts/v22-inbox-customer.js": {
+      "git_blob": "ca7d221640d889a7f3350c4d1cb212f9c481121f",
+      "sha256": "d2dde791a2fa4e3bb9927ef1fdf28cbb07586fbe049c9908f04f4ad36ab79eeb"
+    },
+    "frontend/scripts/v22-inbox-layout.js": {
+      "git_blob": "7b6eb3889ed721194c796022b969ff60344fdcbc",
+      "sha256": "855f4d9b34820de6137b9566672c854158c1c75a13e1823b44ff0797bae622e8"
+    },
+    "frontend/scripts/v22-instagram-direct.js": {
+      "git_blob": "9bd56d6592d9e3b9d32bec64ca5f6b7d797f1c5c",
+      "sha256": "fbf66ae1c2efb8c797243fb62c2bcce230c2430b7899993d04b300d0cd4093e7"
+    },
+    "frontend/scripts/v22-instagram-media.js": {
+      "git_blob": "6c80f25d9c72ae9c5dd21695c91115e062db7014",
+      "sha256": "02ec42abd4f67876ce0a39b3c5bd0bf4132726204e9dc0d33040136fd03a53c8"
+    },
+    "frontend/scripts/v22-instagram-publisher.js": {
+      "git_blob": "6f5561a2c1e48cbdf6afc69b18ed0f16ec52e502",
+      "sha256": "694d1df0facfe43f04d7ffd5cea8caec0e75fdd149ae587b9612b2a67cccbf75"
+    },
+    "frontend/scripts/v22-instagram.js": {
+      "git_blob": "e78f80e46c1c851d04ff3fe1f1b6a468421b9176",
+      "sha256": "234418397b7df1d155f01b96d85c61b8cc9056c47c0b61629d1355d2c7a95ed1"
+    },
+    "frontend/scripts/v22-knowledge-reporting.js": {
+      "git_blob": "19f2e4ef9cb5fdd66b5cf3cec5f58f4463dedfae",
+      "sha256": "0579a7e85738ef2b22439af59f90c848bb003d0a89bfb71e6d267beff3a36250"
+    },
+    "frontend/scripts/v22-native.js": {
+      "git_blob": "288fa26f06fc639164f51ad976f3348d6fd42c20",
+      "sha256": "87a6ec948c02ad0418f5b1937a9613a05e3715487973ec55ab8a0bca9c82744f"
+    },
+    "frontend/scripts/v22-product-reporting.js": {
+      "git_blob": "f38be6ea5c9efed84bf4bc222fc2906a7a19d196",
+      "sha256": "50aa2534f3a0bfdcd785aa9575e17010259bced8b87d79b1225f41471815445c"
+    },
+    "frontend/scripts/v22-provider-analysis.js": {
+      "git_blob": "85fdd6166e88f3ce2bd708c66c017e955313e147",
+      "sha256": "bf53a9ff311542a51a62dc154db1d887724529c16db7e7c12b1a5b41b762e2a0"
+    },
+    "frontend/scripts/v22-report-access.js": {
+      "git_blob": "3ac6990dd3fa217730685f795688ce886adfe6cc",
+      "sha256": "53dbdae397860988a9924eb2ac996ba59e7ad4a8e31b7eb13893718c81a6659e"
+    },
+    "frontend/scripts/v22-sale-history.js": {
+      "git_blob": "be0c376d92e15c1e6d43125f6e3e62bf7d94ccdf",
+      "sha256": "022e9afce6962bcc4f62b9fc35bb362ead2c252854cbc5cbcac1c3596ca10e2b"
+    },
+    "frontend/scripts/v22-team-members.js": {
+      "git_blob": "ab8f1280caacbda2adfbc8ba5eb431304a121da3",
+      "sha256": "88762339cf85386fb6a09705334b8dabbb14849d1d65361c63c1295019cc1334"
+    },
+    "frontend/scripts/v22-whatsapp-bot.js": {
+      "git_blob": "1fc123d6fed633e427801177be5a72d5ac43be08",
+      "sha256": "74ea00c513ccae7ab875fdf86c2e12a7b2cacc56f1495d245253c9329ae3efa3"
+    },
+    "frontend/scripts/v22-whatsapp-catalog.js": {
+      "git_blob": "15070e7aa65d615d1fc25a5fcec4efacf60d9800",
+      "sha256": "c9c03d4fd8958a146e0773b800d0236016d9dcf87c9e6e19356290134c64e40e"
+    },
+    "frontend/scripts/v22-whatsapp-management.js": {
+      "git_blob": "80d08de2eb4e76d411e00f90257ef388ad7f4e36",
+      "sha256": "3b8c34dc93bce40977a1db622dda02c28941680010de270206006e0661127d76"
+    },
+    "frontend/scripts/v22-whatsapp-readiness.js": {
+      "git_blob": "1ee047d2da0b00f47a55e8b2dd76cc8a713bfda8",
+      "sha256": "381f12c836db6b34b71307e28d017d5745b607e9b528cd50aeff968ce7cdcbf9"
+    },
+    "frontend/scripts/v22-whatsapp-replies.js": {
+      "git_blob": "0ebefc65201a7cc3d56e6ab6ec3a3b8cba67415d",
+      "sha256": "9a0100f059eb9d0f906d21de63f9db23645514f9c21d8964e1b44f7960423bb4"
+    },
+    "frontend/scripts/v22-workspace-audit.js": {
+      "git_blob": "f06c131bfacabe91ce390bc9eb971761aa315020",
+      "sha256": "597be5cf511f297d77bc7d79c61c4503246e2fb2586eba42478961c3220a7ea5"
+    },
+    "frontend/scripts/v64-caixa.js": {
+      "git_blob": "69783be6c0cdfab9a5d07e534a4d73cd6a51caaf",
+      "sha256": "bcd9fd4fd05af9724861e2c5eeae768afdd732a6995624dc59be2fd08d99c98f"
+    },
+    "frontend/scripts/v65-shell.js": {
+      "git_blob": "ea16b1a8b68afce1fc96c1273e2a49f1742bf823",
+      "sha256": "809bd953b3ac16e6cb46e3589e0faac7e98017820d1a490dd695284e919a163b"
+    },
+    "frontend/scripts/v70-conectada.js": {
+      "git_blob": "83889a94f180687f1ab46936f839d76d28e3faf1",
+      "sha256": "eb3374b256179ca7d48f268a553aa1a46915fd560888cd259f30e335139f8d03"
+    },
+    "frontend/scripts/v72-atendimento.js": {
+      "git_blob": "b2f3bf5976be657e416fedede2e3b6b01032dce7",
+      "sha256": "0b2a950cfeb69a0b911a0dcd679f16b4ccb74d25d36ccc193fae7533f3a37235"
+    },
+    "frontend/scripts/v74-automacoes.js": {
+      "git_blob": "738e2b7136e74f26aab70a97b37c127ccc4739d7",
+      "sha256": "75252d705a9522e4b7f3aafd132df713c6076e0058194e04716d17f7d913b18a"
+    },
+    "frontend/scripts/v75-gestao.js": {
+      "git_blob": "84f2418e4b99571b6cc44f21913eed502f8960cc",
+      "sha256": "d4484b4e05476392fded89a8483d3d809770856f03a43afa9206c0bb04e14a8c"
+    },
+    "frontend/scripts/v76-auth.js": {
+      "git_blob": "90f49b7c3a040c8140f2e0a5f733128aca8fb736",
+      "sha256": "93acb06c8a5656eb008e176b979c5d608499ccd1d7755492e512ee8efd0d78db"
+    },
+    "frontend/scripts/v76-experiencia.js": {
+      "git_blob": "563cb66075aa8147c4f7f38ce12882f6d3b1928a",
+      "sha256": "42ba0754ba63834669770f4db98721dcacaf108c3635f3139406a34f0d389602"
+    },
+    "frontend/scripts/v76-negocios.js": {
+      "git_blob": "b45e1d4261755395a70c8f10ad6dd581c013e7dc",
+      "sha256": "5e9a67edc2b400946be4c780089fa4f6b35e05ce1fe32f47da6fce78dc230eb7"
+    },
+    "frontend/scripts/v76-relatorio-professor.js": {
+      "git_blob": "a5d9d4c8744c9e5bcc17731615e20b65a878a218",
+      "sha256": "4b05ac9ecc837f5f659149b50c3d2f3879d7eda2fcd3fe5fb9a9f2d2c3c82215"
+    },
+    "frontend/scripts/v761-configuracoes.js": {
+      "git_blob": "626c28731b2adf3583a161f79cb566666f0f3c42",
+      "sha256": "6f6feadff239abd719ce994fb47bd11d7502baeea16f44f006c37e6fb829ccf0"
+    },
+    "frontend/scripts/v781-atendimento-ui.js": {
+      "git_blob": "19b3daf22d581724467f2363d804301dbb080bc5",
+      "sha256": "82963243517922ba1f894eebb04c97769b9db37e083c5550bdfbbd23bc792814"
+    },
+    "frontend/scripts/v782-inicio.js": {
+      "git_blob": "58f2a6cb902ee8237d0798c9aa08add13da71fdb",
+      "sha256": "487ca557df1c5b065487c0237f1a148d5084824614cdcb77cf194a80d314cfe7"
+    },
+    "frontend/scripts/v79-central.js": {
+      "git_blob": "28790973a43d59daa77f0a6f732b19018cc9731f",
+      "sha256": "f750f2cb6099bf7f31f8de2b2c5efe516474adb9ea83035447ed6ebde6bfb01f"
+    },
+    "frontend/scripts/v79-media.js": {
+      "git_blob": "66268071b0d910caa5c2c823f2de680993da5c98",
+      "sha256": "b6aa00a2a4a0c9428502c34a0e144fb360f38ef4d3aafa07d53a15d67c0ddc53"
+    },
+    "frontend/scripts/v791-inicio.js": {
+      "git_blob": "e028a170446f9f5c0e78f96ee1ed1eb5f45705bc",
+      "sha256": "f86cd74f88831154f29d455cfb716c09566d5b357ecdbba8def4b53029427c60"
+    },
+    "frontend/scripts/v797-evolucao.js": {
+      "git_blob": "a6fcd68363fd5cb9cc5bde83f4d68a76a88216ff",
+      "sha256": "9cf23ccc9044d0756b263d0106e1829438b3b569314bce22fde151c64bdf9c4a"
+    },
+    "frontend/scripts/workspace-transfer.js": {
+      "git_blob": "f839f8486162c8959cf735a5588b9c523fa47fb3",
+      "sha256": "eca958be402d291dedfc7c075e57b32b7ab3d460f84db05ac37fb5cb0ee00b8d"
+    },
+    "frontend/sitemap.xml": {
+      "git_blob": "71cf234c31d7d8f42aa7680e0c5f7a5132412323",
+      "sha256": "f90748edc387eb3f3fd52c517f51c9a49cbf45b3c98008cab2251971606fb8c1"
+    },
+    "frontend/sobre.html": {
+      "git_blob": "52a96f32aef9db7beeb5619beec4d5539ae3127e",
+      "sha256": "1dc8fd66c0918cc6f042f0129fc94661d473616ae4c66eda86042d4c606c21d8"
+    },
+    "frontend/socialmei-app.html": {
+      "git_blob": "cbf248ea259a3f24c1d125fc930b8095d83a4dea",
+      "sha256": "09eaea205032711d6f7b3facdc23cd7691568496bb395c1276c7497fd8471814"
+    },
+    "frontend/socialmei-dashboard.html": {
+      "git_blob": "d163125e283cfee556f8365586195c7f9a25497d",
+      "sha256": "c6f36657b6f4457e28672f0fc68a19e56328b9fc829a01575b058716f5924605"
+    },
+    "frontend/styles/account-ui.css": {
+      "git_blob": "10ab3d4f74e678406eeba678afb42642697d09ce",
+      "sha256": "3ab0ed90a2730168a8be4604d8eef94c4500cd0d2035761161e8279c2c116f87"
+    },
+    "frontend/styles/app-base.css": {
+      "git_blob": "eabf1212cfc70b3058d979d9530b01483cbf4733",
+      "sha256": "e7426023194649047ff1518699acecb585f8d4bf6e41754e172feb32fc0cfc45"
+    },
+    "frontend/styles/connections-hub.css": {
+      "git_blob": "2b51020f9164c23db01f277c704f27e66b7983bf",
+      "sha256": "74f6ef7170646fe57e693fcd9c389849cb54152898670eb2a77a966fc08b2c38"
+    },
+    "frontend/styles/embed-shared.css": {
+      "git_blob": "10c835fbd92f2a488dd8f6e0854941b175326933",
+      "sha256": "74adfc388c0a16b4275e9bcf5c3a7203cf8e5f73f6a336160c6893b813019fbf"
+    },
+    "frontend/styles/entrada.css": {
+      "git_blob": "076d5c27f52ba5e21d4588e035f8937fec27e98e",
+      "sha256": "a1a89aa53f7e80ad32f533783c71a90c6ef678441672973a40d98b93eb19062a"
+    },
+    "frontend/styles/hero-live-v65.css": {
+      "git_blob": "4355c7b7c3284ccc5e0c0e6380765b5a88280979",
+      "sha256": "84ce28e18d036abb7d0efcc93075622329f7c38060916ac99b560a05fee6f042"
+    },
+    "frontend/styles/hero-v3.css": {
+      "git_blob": "3da0d35475452eba2e40f5eb642a8b93994dcf76",
+      "sha256": "7666b3c9c549108c1a6f5e34ba4cab092777359b863dea9f578e917042daf4bc"
+    },
+    "frontend/styles/landing-refino-v62.css": {
+      "git_blob": "cbc294a37f21422834a588f88ca44a6db13911a7",
+      "sha256": "5a40f1e8ba0f5a61ca4d71aee9112154b6e73f8b82bfe9e887f60bc8625c3aa3"
+    },
+    "frontend/styles/landing-v2.css": {
+      "git_blob": "c3f692f0898966189431c6c66844d37f9fc70c09",
+      "sha256": "f9316991c7fa2469c329c7737b27006c8bcd3b14bc7861f6a64b3aa302961160"
+    },
+    "frontend/styles/lia.css": {
+      "git_blob": "0475a492466613e493cce6c26163df30797e0605",
+      "sha256": "690ecde90a01de005f6c4dd4e667a8522e925ea40f772a56ab71f25bc3d4e3d8"
+    },
+    "frontend/styles/premium-v5-app.css": {
+      "git_blob": "15c7de3a4d647c809388727232f02b95f7ae87d0",
+      "sha256": "884adb466af284679a3f097abac96b25de7f9d181dc446cae6855f479da75c6c"
+    },
+    "frontend/styles/premium-v5.css": {
+      "git_blob": "c52169de65d841e76cda82768eea9c6c0abd2921",
+      "sha256": "3dbfdacc552149d388099f8a5a4e6bda91de5c2c99847768c1396c79256972b1"
+    },
+    "frontend/styles/public-booking.css": {
+      "git_blob": "1b097ed776baa948eb4d7ec47641503f3a787bb7",
+      "sha256": "5a3bc4e0154e7cc9d340ec794b168a40b5050707803d2f67e83053875928b822"
+    },
+    "frontend/styles/refino-v62-app.css": {
+      "git_blob": "f3dfcb2c89218373a3cd4ba83e16495a13dc7df5",
+      "sha256": "46883b6228fe2eda63e9b3ac14f52b9416cf543526004fa266afdb3358cbc821"
+    },
+    "frontend/styles/sections-v3.css": {
+      "git_blob": "79245d169c23918a83f2a1538ac5c49ae0b3d00f",
+      "sha256": "0fe944cf4a6e2c3f1e9ccafbfea73023422312c4dd04f6e53c8976f06c7703a9"
+    },
+    "frontend/styles/socialmei.css": {
+      "git_blob": "53df43770660be41fccdc738e048b5e6aaa99cb6",
+      "sha256": "fab5bc23b8645905091903316084dec759c7f6d1578782c3502e27489f6c73b3"
+    },
+    "frontend/styles/v22-businesses.css": {
+      "git_blob": "e9a3ee48ef70a09d517539c6fc8b0598d955067b",
+      "sha256": "9ec15f44549ecc38388162bd5ebbe561c7429d2606410ea11d421bad1c92ecf7"
+    },
+    "frontend/styles/v22-client-details.css": {
+      "git_blob": "01c0bb4c6e6c5165c5ddc8ec72fcae80da5915e3",
+      "sha256": "97962cd31745394110140ec5513f5deef6eeb8baa182f1416e817103735a4592"
+    },
+    "frontend/styles/v22-inbox-layout.css": {
+      "git_blob": "3f3a882f080deb3ff88f12a91ccdd79e789485b2",
+      "sha256": "bd5d36095d9bddd0d97395b198d6ca8562cfeeee0c04c5aa529e0e1b5ea4f07a"
+    },
+    "frontend/styles/v22-team-members.css": {
+      "git_blob": "c53c97ec95e6912b49a4171769279caf3b118771",
+      "sha256": "6b32f87f13104f0c2395a90cfd26b626152e2ff9a83800a087464e43227bd8d6"
+    },
+    "frontend/styles/v64-app.css": {
+      "git_blob": "24af538f9879e64502a7b196dd917ddd0a0f141b",
+      "sha256": "bb6d70060014f75b39fc00f6bf59956c2e7f817f5f5fa45810a3d3dcb29b4d0d"
+    },
+    "frontend/styles/v70-conectada.css": {
+      "git_blob": "29465d80a51e4ed285fb58d4c22b4ce1e3dd1501",
+      "sha256": "5571f55e846033133a59821c77fee0e072230e2c14d701f97e115813da4f25c2"
+    },
+    "frontend/styles/v72-atendimento.css": {
+      "git_blob": "98f7b2f0874f5d0227a92cd5ec44ad9da0ac8779",
+      "sha256": "670a0913d73425442f65d11c7d0c75ccc76a111c3a44c3feb90b07f717579d04"
+    },
+    "frontend/styles/v73-agenda.css": {
+      "git_blob": "da1b6cac441877a741de1f1a9dec6d2d08d1bece",
+      "sha256": "c468282cc4aae0098c523ceb437cf34b2ed65b2a4e1bd1db4af42085f103c7e6"
+    },
+    "frontend/styles/v74-automacoes.css": {
+      "git_blob": "63d8c4619db7247c7c8dd89d1a2f0d33372aa39c",
+      "sha256": "18a8ae152502d33201c191686196ee2d7fd57a62d3ddfe32d44838930eec2227"
+    },
+    "frontend/styles/v75-gestao.css": {
+      "git_blob": "f52370664b587b166a5229e41ff3dcdf2dcb5101",
+      "sha256": "a4a31930c9ebfef0a2bfc4e72150b4f9c70458dbb07947b0bf114ec1d2941b9d"
+    },
+    "frontend/styles/v76-auth.css": {
+      "git_blob": "d1374f5f6b7974554a678f14c47d218ea47b0621",
+      "sha256": "e2b91d55a1d28db7da5ffb5a7a2c5e9900cd98a5a2be321996f0dfa94673e361"
+    },
+    "frontend/styles/v76-experiencia.css": {
+      "git_blob": "d69b622594dcc83e2c59a56bfaa81147de989510",
+      "sha256": "b154bfbf345f32d85d197de88485946c90c6731b1b1d5e6157f886729612c8a5"
+    },
+    "frontend/styles/v76-relatorios-leitura.css": {
+      "git_blob": "a923c07b81071f90e78507c55006c0d69b3b8c66",
+      "sha256": "046e5f5d9ea80269c7209dd9e9f59642e70a92f92def0a807c028f48e33c149d"
+    },
+    "frontend/styles/v761-configuracoes.css": {
+      "git_blob": "342c6e2192c3ef912ce1cf49db58b01d3ad92f99",
+      "sha256": "c00517bdcbe596149e813bc5a8cf3557b9bcea8d624db50496df1cf64829d67e"
+    },
+    "frontend/styles/v781-atendimento.css": {
+      "git_blob": "3f9faa69ccfa4a27f004965dc97346f8829c9588",
+      "sha256": "027bdd8163f5a32cc9642d6f27fbc6608f98a6941c1a0222750407204049e094"
+    },
+    "frontend/styles/v782-inicio.css": {
+      "git_blob": "97971443f469b72171133e5d0c0d1384871442eb",
+      "sha256": "542b6ce694573cf6a1187ec60f4ce6f408472af3828ca61fe2e7cceea2ad3773"
+    },
+    "frontend/styles/v79-central.css": {
+      "git_blob": "5fa8461c77f7714c39078cc2dafd29e171883aab",
+      "sha256": "4b69459adb8aac9ed9676fa4a386ff57865f0b68f9f25ec54f16e77326cd996e"
+    },
+    "frontend/styles/v791-barra.css": {
+      "git_blob": "c6970e0d2b1dc02c995974536ea9b25cce982bbd",
+      "sha256": "d2995d01f5fa5004c83c46aa2aa572333d0a8488f5272e3d0cbcead97b1a34b9"
+    },
+    "frontend/styles/v791-inicio.css": {
+      "git_blob": "9cb31f4f236119b5aebfdbe589c2a6882099c732",
+      "sha256": "91bfb438b82d89c0627417f265857aa38d003208dacc323145ad2fea63707260"
+    },
+    "frontend/styles/v792-refino.css": {
+      "git_blob": "0162b25f8ada963128d5181966b475b978eb3227",
+      "sha256": "d114667bc7ad5f2b88bc3c5e7be03a1201a9eb24fe4ac5b73107dcd3c8182aa6"
+    },
+    "frontend/styles/v793-premium.css": {
+      "git_blob": "52d4796edd4faa5f978083a189ac844af9a34419",
+      "sha256": "4d98c7daa055153f5f80aaca15a2a41cd27fa8364fac34dde508d8297d2a8f76"
+    },
+    "frontend/styles/v795-caixa-clean.css": {
+      "git_blob": "17d955f630754765b20b4cd9796eeb0b02985e0a",
+      "sha256": "38640cd5697094d85ad97ba6638c026dd7339bc6f5924f891c747b414baea743"
+    },
+    "frontend/styles/v797-evolucao.css": {
+      "git_blob": "4e6c9a406024312527e211e795579661ec9e9ef0",
+      "sha256": "65d6fc33974726db4550bfc9cf50a804a4d23155de5c95f2df5fb1f147e451c3"
+    },
+    "frontend/telas/divulgacao.html": {
+      "git_blob": "5160603c263154cee418cd513e6ce41d9d3f593f",
+      "sha256": "c25707c1ff9f0285ddfd0c3560afa7af97d3e4d30016bee10433c844ee7d4090"
+    },
+    "frontend/telas/oportunidades.html": {
+      "git_blob": "180a90c10504d9e6be9da4f2cabea00432492cc9",
+      "sha256": "4496d4271526ae032ce47ea1caa7e8ef523eb805d851df6ece18274f3efb8dbb"
+    },
+    "frontend/testes-publicos.html": {
+      "git_blob": "6a25d1e4eb49269e4d20b69c9c47f1ca67884929",
+      "sha256": "3d650314cb7895764b9a32061d4ff5a43189e665f10683a77bcc2e1fe1372173"
+    },
+    "frontend/transferencia.html": {
+      "git_blob": "1d78c6d80f23f842a9d84580b21d5615fcc9a223",
+      "sha256": "5562c8b288db4998a3f40923e31c427a14825116116e3034281cb1fdf3f9d8f5"
+    },
+    "python-service/Dockerfile": {
+      "sha256": "77d5165692d0646449a61c606665ec2fd1bae7bdf47972e353b5d10fc27cfddf",
+      "wrapper": true
+    },
+    "python-service/account_admin.py": {
+      "git_blob": "1e38a92f7ca30fc1cab9325df66b27f7aef1c574",
+      "sha256": "a47855fd96810f857294e67b15fb0541f4da7923f289eff4a248be1f68c9e0eb"
+    },
+    "python-service/account_auth.py": {
+      "git_blob": "7b02e65f6ffb560914e2d62ed8f0798cafb0878d",
+      "sha256": "087ab3c8fbceb52328d849e753d4dbfb7137759dc2529e03a1625faea2923348"
+    },
+    "python-service/account_recovery.py": {
+      "git_blob": "6746cfb3e18646b1dffe2852464911cadb5d4069",
+      "sha256": "eb80b30ac287f1d018dfcc3366d86f52db814d1cca38baa0aea7d378b95aa06a"
+    },
+    "python-service/account_sessions.py": {
+      "git_blob": "1befaaf01b24068fe825988c1570f7b82e0da270",
+      "sha256": "7ed479f3f56017504b57d33f9a3d6c7a7b5c6c2b6bf3ed10b8003adae7a47db0"
+    },
+    "python-service/agenda.py": {
+      "git_blob": "19e55c5db587afc02715c2883eb295f7d4bbac52",
+      "sha256": "c937a619aa896c00db5c10679c177583aed080024758982a0eefeeadd853b2a5"
+    },
+    "python-service/ai_drafts.py": {
+      "git_blob": "ec96df186d7017a7549294cf810469474a8094a2",
+      "sha256": "9b0fe219f89e190eb0686244ce6157dce26451b8e80611f8dad0db5b2809f9c8"
+    },
+    "python-service/app.py": {
+      "git_blob": "d75e0d876142caa89ce2499e4bd20e4b04e06f79",
+      "sha256": "0adc55d132810758d59f374923843ed3eade6a2939b119fc77bbcce61203e1a5"
+    },
+    "python-service/appointments.py": {
+      "git_blob": "15c2205544e63148b9ddf702f1f042d7eda76eb9",
+      "sha256": "ac9a1ca01f2806eb63389e6130324c2ce4d2fe65ace2d3611b9ae634a01bf640"
+    },
+    "python-service/auth_context.py": {
+      "git_blob": "b354976bc2f180a8147780521d9ebf158354a0da",
+      "sha256": "fa0258f94b12c736fb3ddb3829843daeb100f832af00b4ab93109161ba781eca"
+    },
+    "python-service/business_csv.py": {
+      "git_blob": "d2e98579b30dffdef104cbe09c33be2b9f900a8c",
+      "sha256": "58fb024fe07d1970eb2c8cc9bc17dff50fb890db8eba590e821c44ebedd9338b"
+    },
+    "python-service/business_start.py": {
+      "git_blob": "9ea988499e2bded67eedcc20ad50829f42fcd822",
+      "sha256": "b3721d6d692a8cd48148bf62b5c1d77087e1cb6d901b6dcb98dc569051afe726"
+    },
+    "python-service/catalog_data.py": {
+      "git_blob": "9bfee70a20754449e3fd4056312b15afbd0674a5",
+      "sha256": "466ee9d1f125eb0998977df1b724bf7fa000d1ea38c80ec4d5b6b1e250bd756e"
+    },
+    "python-service/channel_attendance.py": {
+      "git_blob": "e7b4d37a3883b1adef244609ee915d7807e7cf70",
+      "sha256": "fc5c134a42c3143bafb9818c9163944acdb9f15a1c20d305ac1f93f96edf0d91"
+    },
+    "python-service/channel_booking.py": {
+      "git_blob": "edabc5378f254f1abde8963827fdb7c25826e3b3",
+      "sha256": "47d8f037c4de1bd595e6c49e179db327f2427c0bac3aa70480132162325d68e5"
+    },
+    "python-service/channel_booking_flow.py": {
+      "git_blob": "b34dc06884fc31ba526103370bd0bbc6a19bb8a1",
+      "sha256": "77acfbb82b55b95dffd1eb8b235d74e97a1c5bd4b08baebabb1ef95a12fd00c9"
+    },
+    "python-service/channel_ingress.py": {
+      "git_blob": "6ea262c70c1ffbaaec3f807e018b41601a8eccf6",
+      "sha256": "1c291607fe1632410532d9e16c6827a18aa06bdd3dcb047451e67b1ebcfbea9a"
+    },
+    "python-service/client_import.py": {
+      "git_blob": "d95064ca2f6bad6c21b71862047a4880990b7c48",
+      "sha256": "171e0b3b35dd5e0e1ada55960ed7dde1caf68a4d14aa3a384773e07067f59e8a"
+    },
+    "python-service/contact_profiles.py": {
+      "git_blob": "5bcafc62353b81bf23c254828f9ac8c779f576c2",
+      "sha256": "a14b4b82c20920c40be3c8625fa29fd5043c11203d67523738932a577571db90"
+    },
+    "python-service/contact_validation.py": {
+      "git_blob": "60016407aefdae1e454f8ddd2a1fcd56afb748d9",
+      "sha256": "84fd5ea68121e27ce67a0f67245b5f2969cd8a9b3960c1198e537a885b5d74da"
+    },
+    "python-service/content_preparation.py": {
+      "git_blob": "4fa782828cdba95782267a0cd1b485b759369174",
+      "sha256": "7c511907579c3ce31f01a2ff8897e0915951c43cf1052f34ad071c332b99b7ce"
+    },
+    "python-service/customer_reporting.py": {
+      "git_blob": "ef73aa40f501a197a93afd0c9686b32161abb9d2",
+      "sha256": "c3246e4c68bcb9912a8cc0b648cc27033780354749c3b7eca5b236a0632924af"
+    },
+    "python-service/database.py": {
+      "git_blob": "8d9959e19a9de8f573a493ffb5f35bf9efe817e4",
+      "sha256": "23d849ace54d0e6019d07e9bec489c6763f760c17881483c3117ccb3128e8cec"
+    },
+    "python-service/finance_data.py": {
+      "git_blob": "e2097e4cb4e903a81e7a9739a11ff87067be7d20",
+      "sha256": "33b8662ed644bc1a1545ebae62180d9c79ec7cd9349116939530bcb176519294"
+    },
+    "python-service/finance_import.py": {
+      "git_blob": "777965d266c2ba3a056629353dd8432d979f5775",
+      "sha256": "1e629029ee6e36901b5a0764be0d487b37102496da600c8da5836b1b267609ac"
+    },
+    "python-service/finance_reporting.py": {
+      "git_blob": "4a13f3abc04af8650020c4e5099ee4fb3960a946",
+      "sha256": "901b882d2cc1d7d98426a7d3fae931a219075e25a72ce49d379b48f44a3a4d09"
+    },
+    "python-service/identity_activation.py": {
+      "git_blob": "a52693efe211469e8880186263328ebda6398ff8",
+      "sha256": "0e2270f8214eef362c39a705d84c0112ea08f20681affa56268ac0da1bbd06a6"
+    },
+    "python-service/identity_worker.py": {
+      "git_blob": "f30aeb2817b981dc378cacdba07dca277a01d128",
+      "sha256": "ed52342591e625c571b4635dde4b4c70fcec393b5e2f8103f1173ebd62f0dab2"
+    },
+    "python-service/inbound_attachment_view.py": {
+      "git_blob": "5e3fedad892e0b7490837be49dc1603ad643c374",
+      "sha256": "7b251a5e9307a6c6454a49b96a20d93cbdb29d152bce0e7fba979b5230e28cd9"
+    },
+    "python-service/inbox_customer.py": {
+      "git_blob": "65997f2e8128f620f8dd7868c6e4ea933330ae08",
+      "sha256": "d378b7ac609bab3f7ff72910cfb064edca3af1bafbfaf51b5f7c2d58092740cb"
+    },
+    "python-service/instagram_account_media.py": {
+      "git_blob": "0dcb2178ab6b9b3bd05766f7b5abd91b6dd6bfe1",
+      "sha256": "aee5141773be4d5f188e85e5458aa231c3aa803dfcfe0323c1a81a104a09dc74"
+    },
+    "python-service/instagram_auto_menu.py": {
+      "git_blob": "f94428e61927817066978d9d420f2201f3209ad0",
+      "sha256": "1d4f1d8b0c0b6e7df1d577a406ea1f0902a5e7fd78a1b172ae5fb9975b781e83"
+    },
+    "python-service/instagram_booking_flow.py": {
+      "git_blob": "d1bd60628445a8b89a1ac8827e597e15cefb34e3",
+      "sha256": "f1d67c925a9e07a5d0b0c83f358fcd36b7bc51078945cbe0174753f9b4749f65"
+    },
+    "python-service/instagram_contact_identity.py": {
+      "git_blob": "89dccc76ed9a56973c577439b3669af10da95657",
+      "sha256": "6f19d827eb98ab5c9f54f2e279d3871d342aab0d876c671b182fb823b83e99b7"
+    },
+    "python-service/instagram_direct_outbox.py": {
+      "git_blob": "06989d26682cf68c2710c8a30b261e4acf072a67",
+      "sha256": "c6ef2886499f28784a54eb3145484b1fac3565e0e452830a4be5a618c70882c7"
+    },
+    "python-service/instagram_http_transport.py": {
+      "git_blob": "9e0fc7223da2fce53a008bbd894c9abfa62d0d95",
+      "sha256": "e9366d19aaacef627f720cdb7ed19d5398fd98b7b8e2f3b9d4f82eb426a6ce71"
+    },
+    "python-service/instagram_inbound_media.py": {
+      "git_blob": "3562ce0b8ac04f3df3dae3a78dad61be97972eb1",
+      "sha256": "37593fe5ea88e8bdbd43b000d009b2b00b30f2da32d518c83f714033738c5860"
+    },
+    "python-service/instagram_media.py": {
+      "git_blob": "fc8316fc3e611693dc3e96b1a545696cfae4244d",
+      "sha256": "338a62b19dd0aeae8734660e12b9f79c74891fbde91cdecf625af1ce44d1b7df"
+    },
+    "python-service/instagram_media_cleanup.py": {
+      "git_blob": "22e56c65b11b12ac67f2603bc95166ad10c0365f",
+      "sha256": "9120b49bbd11cfbdf386d3b714699b4fae189b5ecfdf19bbbf1ac98f73cc6294"
+    },
+    "python-service/instagram_media_interpretation.py": {
+      "git_blob": "e29b9a93c986ee110993f190cfed425a98eee392",
+      "sha256": "42d4135769636bc0323e8b843dde4009b82337321e3f5eb18ba0efa0686039b7"
+    },
+    "python-service/instagram_meta_adapter.py": {
+      "git_blob": "f33aa847a7d560e08cbfbb7298028856a6615ab7",
+      "sha256": "0b2ff77da975599a0823999efbc051250ae059cc1c97b26f8df1826869542ecb"
+    },
+    "python-service/instagram_meta_contract.py": {
+      "git_blob": "acabb4c64dcc279624712e124c42469fed7f8518",
+      "sha256": "106ee59fd5f13e30028dab7050aefd3c818d36b71d020deebf6105dfb41c601d"
+    },
+    "python-service/instagram_meta_ingress.py": {
+      "git_blob": "eab59e4d103959f9adf5af1c085ef1c9566b7900",
+      "sha256": "5c75369b8755425079b5b434785e24cf98cd158bcc957e665e32112f6ea95c8c"
+    },
+    "python-service/instagram_n8n_ingress.py": {
+      "git_blob": "1f3114bc515dfb5a4c2a3ad90cc71fa1875fd5d0",
+      "sha256": "21493a67c60e76a82a41cbcdca8848a3227cc604c8baf710260117eada1b62f2"
+    },
+    "python-service/instagram_n8n_protocol.py": {
+      "git_blob": "bdfc326ba226ba1ead363c60fa851f6bdcb7eb68",
+      "sha256": "4adf32290104dca963b71d07fa03ee49986a27bb638df1bc68c6183f305c5312"
+    },
+    "python-service/instagram_persistent_oauth.py": {
+      "git_blob": "72d3f983b37f2f2e266de033756e995dc7535c75",
+      "sha256": "7f6f063ca65a4fc13e469d064b55e15751ff218d11d108c59dd71eb08785fe5c"
+    },
+    "python-service/instagram_provider_lab.py": {
+      "git_blob": "e55ed90739e6fa34ed762740091bd041b0fff48b",
+      "sha256": "902299a3420b9cd808ee48ba71d318921a0002e6268eaa780d4a2aafb2362d28"
+    },
+    "python-service/instagram_publication_worker.py": {
+      "git_blob": "1297b04bffead328fb9f4905af40190f6d159a64",
+      "sha256": "b4fc22845ff8c1e4160939a4515bf73d1c9844f6536f2a8b15b4d5a8d21f1eb4"
+    },
+    "python-service/instagram_publishing.py": {
+      "git_blob": "f43ad6ff51f6f80de5342306e7936aabd6567f92",
+      "sha256": "a7933a26fe0bbb41a3390f8588ad8ece7849ec2b78dcf08adb959efa8fbf2acf"
+    },
+    "python-service/instagram_runtime.py": {
+      "git_blob": "46f74a1bcb34602c0ef562e1508f16cf4fd07a04",
+      "sha256": "58d8b60c904cb6ea31208d3e43e2ee1501af9c72ea43ebd85789bb750eeccd0d"
+    },
+    "python-service/instagram_simulation.py": {
+      "git_blob": "fb850b3ec6640b1bd10e52a9f4f186ca263f320f",
+      "sha256": "1f35f016a17b51af3c5b24fa1de891ab728b01cd68ccbe5d2817541ce64ee441"
+    },
+    "python-service/instagram_token_maintenance.py": {
+      "git_blob": "8e96931c9753d1ac8b83b0093f103912ccf14c42",
+      "sha256": "688018fbda6ed086dd6a28c5c5aa5314c6eb84d422579ef26a3c1d2d8cc5fd69"
+    },
+    "python-service/instagram_token_vault.py": {
+      "git_blob": "8d9b9bb533313eec957cae298d53d78857f66110",
+      "sha256": "056aa090880fe01fa368010306df23db6e0facde0c2f1addce548386caad3d5f"
+    },
+    "python-service/instagram_worker_health.py": {
+      "git_blob": "bc8a006bc423067a8ca63e6bf149548bc62397ff",
+      "sha256": "869c778db5a2d144ef285f1cbde9ac8a406a5da17e2fdbcbaf67204737fbd0f0"
+    },
+    "python-service/instagram_worker_lease.py": {
+      "git_blob": "3d563fdbc8c327d3b30597229bcf33d82107ea8c",
+      "sha256": "4b5a1a019315e02b1f0b41ef79e380d920242af353e9ccd608ba8672c87b24db"
+    },
+    "python-service/instagram_worker_observer.py": {
+      "git_blob": "8810c1d41f7a8283f6b97ff5cf1230ae48478f03",
+      "sha256": "4b471cd3c5fa6e9053b96460ce6e360845e7936057b5c8389e5feb0d7c6f3a53"
+    },
+    "python-service/instagram_worker_state.py": {
+      "git_blob": "d9ef93e817073e8ba7e49df473a03b2c832526b5",
+      "sha256": "f9d0d95da8e997a1b2e796edc8afa1236a814013cfa0ce9f38eeddf6097b42d9"
+    },
+    "python-service/integration_setup.py": {
+      "git_blob": "6877f561a471913e02939611db2d5c5fe51e5580",
+      "sha256": "a1c7d59c18eef6c7ac339d62755b952da1b71699a1d66ca7718e35477a458bdb"
+    },
+    "python-service/message_enrichment.py": {
+      "git_blob": "28e469a54b03f02d07e035d02f1a621db990096b",
+      "sha256": "7e31adcb1c414f1216b895a57da304de2d7af5d413942a663800e25b40c594b8"
+    },
+    "python-service/n8n_read.py": {
+      "git_blob": "e4adb49dc37d281e4842f3ba25bdaa53bdbee453",
+      "sha256": "af30c17989962ec1808f91869480c62eaa70c3826a110d8647e918e36d060475"
+    },
+    "python-service/operations_readiness.py": {
+      "git_blob": "def00f9b56938e11a0d8c9760c2f3d9cc5e06e20",
+      "sha256": "9b4d15c17cf5b3aa1d37fd665977dd5dee810672a2100ab0b4ad14d03d6d0100"
+    },
+    "python-service/opportunities.py": {
+      "git_blob": "c92504b3db80ab1ea9af23d49318f3505af27877",
+      "sha256": "fc9efc1af2a71319572758b50387acbec675b6a14b37c51763d912a1781449be"
+    },
+    "python-service/pdf_extractor.py": {
+      "git_blob": "53d57395d28e735d2ddaf53f631ac91d1f02370c",
+      "sha256": "ef74f10a69dca725c04aaef4c8228250b2d0c7e06b643dc1f410b596dc71bb71"
+    },
+    "python-service/pdf_knowledge.py": {
+      "git_blob": "1c7d3f3fbdf54f0f47030db5448b9d1272dcb2c3",
+      "sha256": "5c12004ac810608ea0047ae279e8ecfe7a794efc43a99473cd64f7b77b5c7d8f"
+    },
+    "python-service/product_import.py": {
+      "git_blob": "8f150b6a4561fb579e11bd904734d1214de6db7a",
+      "sha256": "56be5f202649e2c9b4db602b33dd9ec2e93188522806d97219e4c00c38195e6e"
+    },
+    "python-service/product_reporting.py": {
+      "git_blob": "b3230a7ce947048e49a68b4a9864befb22acbabd",
+      "sha256": "9ece1af0bd86ed49e256005b3646b306d7f798197818bf435b603d5640173906"
+    },
+    "python-service/provider_sentiment.py": {
+      "git_blob": "d57e9fd8b2257873ea324fecb118b964a9d75946",
+      "sha256": "c8c436fca4e4e85f6eb16f2d6d60b83555d7b94a9c87d2babad2b04d2365f865"
+    },
+    "python-service/public_booking.py": {
+      "git_blob": "c87531273891710e3682843a8d98a364e7c773bf",
+      "sha256": "487d809816250bbb77ed6d86d072254369e54957fb5eae93ed3c2b3a2d9f0786"
+    },
+    "python-service/queue_wakeup.py": {
+      "git_blob": "ffac3eb172b8d42e47d25b9e1ee6a92c819cdc62",
+      "sha256": "1f9d981c46411cc4d8fe96b977981d82fac7b72891e81af756b99f437bee7dc3"
+    },
+    "python-service/recovery_worker.py": {
+      "git_blob": "127ba0b1b63ddb9cdd193025c5910cb935940465",
+      "sha256": "6c3274e64d127567db78e4b63d2cdc9146ea726e230f93ea03df4f1abfd12d39"
+    },
+    "python-service/report_collaboration.py": {
+      "git_blob": "96092221bf2802c2a4d66e98bcc559d1b7815d96",
+      "sha256": "98b1b3fa21d1f9d9bf0850f499a30af594c2641358b447824a3061087f97c30c"
+    },
+    "python-service/requirements-ci-linux-amd64.txt": {
+      "sha256": "b4d5b0e4749c412697f761acedf05e389bea8195c3379845cbe904d4801c620f",
+      "wrapper": true
+    },
+    "python-service/requirements.txt": {
+      "git_blob": "3ffc9c71192225ce2269323cc7421ba36c9971b4",
+      "sha256": "5cabf0ad85bfcebf3e8e2521aafc9363eddfbd95d630c67705d8e26e06989ae6"
+    },
+    "python-service/runtime_healthcheck.py": {
+      "git_blob": "044e97b30d45515ae88ebd2a2e949235ee9f8d92",
+      "sha256": "a72713ef9d3f91fbca343dbc87bfd6a66a60f19258ae39c04768ef0e69dc98d1"
+    },
+    "python-service/sale_import.py": {
+      "git_blob": "dcfb230c52be4c6a57eac9c2be773abcbfef335d",
+      "sha256": "4f743b4ac3241635dbfd71af9d4f3debab437c0da436955f2ab4837b7159fa8c"
+    },
+    "python-service/sales_data.py": {
+      "git_blob": "0b668f3dda667a8ece7d557388eb982d8fd38cd2",
+      "sha256": "94454dd8fcef5e84976035e5027629a4df7a2fc0f537313047725cea55cfcc67"
+    },
+    "python-service/settings.py": {
+      "git_blob": "19210614925ff7536f26bfff606f9b69b09f3e37",
+      "sha256": "6e3234864ac22fdb4e416fd1ee5f6b60badcd10647c5c9f1d1543778a61446e5"
+    },
+    "python-service/shared_data.py": {
+      "git_blob": "e38be98bee2a3b449f207a18428ee477a9a01d09",
+      "sha256": "b1c395b5b4d20500b3b65a8a23b962d1c1e053c7a3c8336d2baacc722b266e0e"
+    },
+    "python-service/smtp_delivery.py": {
+      "git_blob": "e1b54b975e74607bb2d1c278a55ba73d37402db4",
+      "sha256": "bf428b62a686dc921933ffa6d87e38cd1fc75bc434264a05db8211fe3605096e"
+    },
+    "python-service/team_members.py": {
+      "git_blob": "024b10fa961e8bdcfd290e6576fc9fd78c7f4703",
+      "sha256": "40ace4f1805912169ba6bfdb4fce565231fd27eb52be6782fd14fdbbf7e5d54e"
+    },
+    "python-service/waha_ingress.py": {
+      "git_blob": "306b8189ede40752f997bcf42950044d398fac0f",
+      "sha256": "0677a9f49e31d45b5f6935d2947eabe6f03f95831a5801f3b42513011c8f18a3"
+    },
+    "python-service/whatsapp_bot.py": {
+      "git_blob": "a00ea7eef7e7c8df33fb8ab99609eba483afd914",
+      "sha256": "d9b496f09d28524900c58d97bdb6265733c376e62b1c48247a2574719d37dd0c"
+    },
+    "python-service/whatsapp_catalog.py": {
+      "git_blob": "ba91cf59c6953bd757fda1a3bdc3b268a991e42b",
+      "sha256": "7428a13cfeafb3032533c9946ea63bf0773208fdded0663af2a240f14cfb26d2"
+    },
+    "python-service/whatsapp_catalog_navigation.py": {
+      "git_blob": "4e274fb2259d00ba12709641a49fa9494dc05fd0",
+      "sha256": "325cb8fbbe06904a3360360ef2f01de0b80ba9d61bdc9688dc3eb44a019e2bbd"
+    },
+    "python-service/whatsapp_channel_handover.py": {
+      "git_blob": "9d7b171cac1525be1aa861c88e5f26f0cd2d8f2c",
+      "sha256": "c4578022fa9f274f42736a98d0051bfaa61f62b58645c1b7ebb25e712ec48bf8"
+    },
+    "python-service/whatsapp_connection_management.py": {
+      "git_blob": "0ff08ec696cefdeed23464b9f5304c6f474feafd",
+      "sha256": "07ea4979b2c2ea2ad913c2b9bba090b703c5190c73788fd826c8b908371c5cec"
+    },
+    "python-service/whatsapp_handover_runtime_plan.py": {
+      "git_blob": "6149d845350aff3c11db465407b9d32d67ec3ea7",
+      "sha256": "b486a95e600a879ca411fdba455e2d5d71508883650fcb953c028f21e96cdd66"
+    },
+    "python-service/whatsapp_human_outbox.py": {
+      "git_blob": "ad391a616730b684aab9f03cf8d764a9bac446bc",
+      "sha256": "6216de31893c8d0f90fb4c1a3bd3ca8c54f6b31abcbef3db7a08147866ed6b6f"
+    },
+    "python-service/whatsapp_human_transport.py": {
+      "git_blob": "a5094893e6f4de3a62eab9f8b8d4b48bbebc6576",
+      "sha256": "a42f0bcdaeafe0ab73927ce7dac525520591d1ec67fae15247802b9a7a8e9e9c"
+    },
+    "python-service/whatsapp_media_intent.py": {
+      "git_blob": "7eb855573c63556efb4436a5f4e153d6c7eebf61",
+      "sha256": "080dcbffdf4b200c8984f1144f2878feb14edac4786843841657a0bfbbf70e0a"
+    },
+    "python-service/whatsapp_receiving_status.py": {
+      "git_blob": "018a56f26fa93e919c7825649688e0884ddae6e0",
+      "sha256": "c9fbaac39ffceb552cde6cdb08f0f03bae42a8396a5432777cea139f3f5854a2"
+    },
+    "python-service/workspace_access.py": {
+      "git_blob": "60717353cf09fcbc61e4a7751b5f6b65c87e10d2",
+      "sha256": "274a8488228e416f40be70a8cd31be97f4cb762e87c4c5d03a0d9d6b3f76c00b"
+    },
+    "python-service/workspace_audit.py": {
+      "git_blob": "c87a2d52ecf6865fbf817ca0cf0f84242f64acba",
+      "sha256": "edc2a4bf5e18ce846ae47ccdc8dab59d8d24ff5e969989c17d8ebe05f309b72d"
+    },
+    "python-service/workspace_export.py": {
+      "git_blob": "87424f2562fae5f78e2d04602e801a45646ac63f",
+      "sha256": "c2f2535416b0e37804d33e75a122623b499bfacf0cf74297a31411dd57d9016f"
+    },
+    "python-service/workspace_profile.py": {
+      "git_blob": "8d802eee97e7054b2c4bc9ad619629f994167d50",
+      "sha256": "356e09c4f47cd141ed5fb45dd243918ceb13d43c96b65b046b360321234cfc30"
+    },
+    "python-service/workspace_reporting.py": {
+      "git_blob": "862746638756b195d2489b069d1b1553d1957e84",
+      "sha256": "8a7761b5f8fc35d740f4100d004760fc456264c304c77f161e9f68793b7908d1"
+    },
+    "python-service/workspace_transfer.py": {
+      "git_blob": "c76f4a9e37273aab1e4cfcdb0eb75ce989800e36",
+      "sha256": "6139c60a9f75365a80c274e4bf3fec08ccbc591f029a35caa02c0ae7b8585e97"
+    },
+    "tools/build-premium-v7911.py": {
+      "git_blob": "0c2c07f472f871540cde75f8644d07b855670984",
+      "sha256": "06c90db4872322c7c9d94e3bf816b273d81e533b20255a801421b57c33fed9f3"
+    },
+    "tools/install.py": {
+      "sha256": "e07a02cee9e95d9f5527407e36c2b1b35318c550fe7c0bd8d0815cb781c6f42d",
+      "wrapper": true
+    },
+    "tools/preview/Caddyfile": {
+      "sha256": "63c90353c33f9dc304c67ab473dcabe353a41e28601aaccc909e1a93e6eafa02",
+      "wrapper": true
+    },
+    "tools/preview/config.js": {
+      "sha256": "93e040017db1f2ab87266b470198ce6b8bf11dbe2865264f407f2e23892c373e",
+      "wrapper": true
+    },
+    "tools/team_migrate.py": {
+      "git_blob": "e3191a6dd237e72bbf49efbe98467eaa72d3d9d3",
+      "sha256": "109a9bdc9b6a0a3aa885b6edc0604d6400cf6049074eaf7c5f84a86f63c1ca62"
+    },
+    "tools/verify_package.py": {
+      "sha256": "7b98329fe532c14018bd25a5d482ac280755db76191fcdd4f5f20f947f5afea9",
+      "wrapper": true
+    }
+  },
+  "schema": 60
+}
