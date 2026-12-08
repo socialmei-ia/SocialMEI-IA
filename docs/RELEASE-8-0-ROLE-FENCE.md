@@ -2,6 +2,16 @@
 
 A API, o menu privado e a recuperação usam a mesma credencial no schema 046 da AWS. Bloquear essa credencial hoje interromperia os três serviços. A reversão após novas escritas exige que os processos compatíveis tenham logins independentes e que os artefatos legados conservem apenas o acesso antigo.
 
+## Gate adicional da candidata com migration 061
+
+A migration 061 mantém a trava na mesma linha de credencial usada na confirmação e na alteração de senha. A função retorna apenas os campos de entrega, usa referências qualificadas e revoga a execução de `PUBLIC`. O papel de recuperação recebe execução nessa função e grants por coluna na fila e na tabela de tokens. Ele não lê nem altera diretamente credenciais e não acessa sessões ou CRM.
+
+Provisione `socialmei_api061`, `socialmei_menu061` e `socialmei_recovery061` como logins distintos, sem roles superiores, propriedade de objetos ou senhas versionadas. Após a migration 061, revise os grants do papel legado, aplique `psql -X -f tools/release-8-0-service-roles.sql` em laboratório e verifique as três conexões. O script copia para a API somente os grants diretos de operação já definidos no schema, incluindo o complemento da 051. O menu recebe grants diretos de catálogo, despacho e agenda. Seu acesso continua escopado pelo vínculo validado na aplicação. A trava do workspace no menu ainda exige UPDATE apenas de `atualizado_em`. Esses logins não herdam o papel legado.
+
+No laboratório, o overlay `compose.team-service-roles.yaml` exige DSNs independentes de API e recuperação. Configure separadamente o `DATABASE_URL` privado do menu no perfil que o executa. Preserve o DSN proprietário das migrations e a CA. Confirme os três logins por conexão antes de qualquer desligamento do acesso legado. Verifique, com o mesmo runtime, todos os endpoints do menu efetivamente habilitados e os consumidores extras que o script não provisiona, como o worker de ativação.
+
+Os ensaios abaixo com destino 060 permanecem como evidência histórica. Para a candidata corrigida, o ledger de destino passa a 061. Rollback após escritas preserva 061 e usa runtime compatível. A restauração 046 continua restrita a cenário autorizado sem escritas posteriores que precisem ser preservadas.
+
 ## Ensaio isolado
 
 Execute `python tools/rehearse-8-0-role-fence.py` com a imagem PostgreSQL 17 fixada no script. O contêiner usa `--network none`, armazenamento temporário e dados sintéticos. O ensaio aplica a cadeia 001–060 e valida:

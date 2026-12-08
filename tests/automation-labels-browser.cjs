@@ -1,53 +1,81 @@
-// Real text measurements catch narrow labels even when the page has no overflow.
-const assert = require("node:assert/strict"),
-  fs = require("node:fs"),
-  path = require("node:path");
+const assert = require("node:assert/strict");
+const { waitForViewportFit } = require("./v22-layout-ready.cjs");
+
 module.exports = async (browser, origin) => {
   const page = await browser.newPage({ reducedMotion: "reduce", locale: "pt-BR" });
-  await page.route("**/*", (r) =>
-    new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
-  );
-  const out = path.resolve(__dirname, "../test-results/functional-audit");
-  fs.mkdirSync(out, { recursive: true });
+  const writes = [];
+  const external = [];
   try {
-    await page.goto(origin + "/frontend/socialmei-app.html");
-    await page.evaluate(() => SocialMEIExperience.enterApp("Automações"));
-    for (const width of [320, 360, 390])
+    await page.addInitScript(() => localStorage.setItem("socialmei-auth-browser-scope", "91:17"));
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) {
+        external.push(url.origin);
+        return route.abort();
+      }
+      if (url.pathname.endsWith("/config.js")) {
+        return route.fulfill({
+          contentType: "text/javascript",
+          body: 'const SOCIALMEI_CONFIG={auth:{mode:"remote",apiBaseUrl:"/api/v1"}};',
+        });
+      }
+      if (!url.pathname.startsWith("/api/v1/")) return route.continue();
+      if (route.request().method() !== "GET") {
+        writes.push(url.pathname);
+        return route.fulfill({ status: 405 });
+      }
+      const fixtures = {
+        "/auth/session": {
+          usuario: { id: 91, nome: "Teste", email: "teste@example.test" },
+          negocio: { id: 17, nome: "Negócio fictício", slug: "fixture", configuracao: {} },
+          papel: "owner",
+          csrf_token: "a".repeat(64),
+        },
+        "/auth/preferences": { preferences: {}, revision: 0 },
+        "/workspace-profile": { profile: {} },
+      };
+      return route.fulfill({ json: fixtures[url.pathname.slice(7)] || [] });
+    });
+    await page.goto(origin + "/frontend/socialmei-app.html#/automacoes");
+    await page.evaluate(async () => window.SocialMEIV22.ready);
+    await page.getByRole("heading", { name: "Automações", exact: true }).waitFor();
+
+    for (const width of [320, 360, 390]) {
       for (const theme of ["light", "dark"]) {
         await page.setViewportSize({ width, height: 960 });
-        await page.evaluate((theme) => SocialMEIThemes.select(theme), theme);
-        const sizes = await page.locator("#automationList td").evaluateAll((cells) =>
-          cells
-            .filter((c) => ["Área", "Último teste", "Situação"].includes(c.dataset.l))
-            .map((c) => {
-              const label = getComputedStyle(c, "::before"),
-                canvas = document.createElement("canvas"),
-                ctx = canvas.getContext("2d");
-              ctx.font = `${label.fontWeight} ${label.fontSize} ${label.fontFamily}`;
-              const child = c.querySelector(".management-inline-actions,.pill");
-              const text = c.textContent.trim();
-              const labelWidth = ctx.measureText(c.dataset.l + ": ").width;
-              const valueStyle = getComputedStyle(c);
-              ctx.font = `${valueStyle.fontWeight} ${valueStyle.fontSize} ${valueStyle.fontFamily}`;
-              const value = child
-                ? child.getBoundingClientRect().width
-                : ctx.measureText(text).width;
-              return {
-                label: c.dataset.l,
-                width: c.getBoundingClientRect().width,
-                needed: labelWidth + value + 8,
-              };
-            }),
+        await page.evaluate((selected) => {
+          S.theme = selected;
+          applyTheme();
+        }, theme);
+        await waitForViewportFit(page);
+        const readable = await page.locator(".au74-dl > dt, .au74-dl > dd").evaluateAll((cells) =>
+          cells.map((cell) => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            const box = cell.getBoundingClientRect();
+            const fragments = Array.from(range.getClientRects()).filter((rect) => rect.width > 0);
+            return (
+              fragments.length > 0 &&
+              fragments.every((rect) => rect.left >= box.left - 1 && rect.right <= box.right + 1)
+            );
+          }),
         );
-        assert(sizes.length >= 3);
-        assert(
-          sizes.every((s) => s.width >= s.needed),
-          `Unreadable routine labels: ${JSON.stringify({ width, theme, sizes })}`,
-        );
+        assert.equal(readable.length, 6);
+        assert(readable.every(Boolean), `Unreadable routine labels at ${width}/${theme}`);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        await page.screenshot({ path: path.join(out, `automation-labels-${width}-${theme}.png`) });
       }
-    return "Automações: rótulos e valores legíveis em320/360/390 claro/escuro, sem overflow";
+    }
+    await page.getByRole("button", { name: "Testar rotina" }).click();
+    await page.getByText("Nada foi enviado.", { exact: true }).waitFor();
+    assert(
+      await page
+        .getByRole("note", { name: "O que funciona hoje" })
+        .getByText("Indisponível", { exact: true })
+        .isVisible(),
+    );
+    assert.deepEqual(writes, []);
+    assert.deepEqual(external, []);
+    return "Automações: rótulos legíveis em 320/360/390 claro/escuro; simulação sem execuções ou envios.";
   } finally {
     await page.close();
   }

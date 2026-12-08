@@ -1,4 +1,4 @@
-"""Identify the 046→060 migration inputs and generate a read-only prerequisite query."""
+"""Identify the 046→061 migration inputs and generate a read-only prerequisite query."""
 
 import argparse
 import hashlib
@@ -8,7 +8,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 FROM = 46
-TO = 60
+TO = 61
 
 
 def migrations():
@@ -17,7 +17,7 @@ def migrations():
         not re.fullmatch(f"{number:03d}_[a-z0-9_]+[.]sql", file.name)
         for number, file in enumerate(files, 1)
     ):
-        raise ValueError("Expected one ordered migration for each version through 060")
+        raise ValueError(f"Expected one ordered migration for each version through {TO:03d}")
     return files
 
 

@@ -55,6 +55,11 @@ def configured(*, worker=False):
                 ).fetchone()
             ):
                 raise HTTPException(503, "Recuperação por e-mail ainda não instalada.")
+            if worker and not conn.execute(
+                "SELECT has_function_privilege("
+                "to_regprocedure('socialmei.lock_recovery_delivery_account(bigint)'), 'EXECUTE')"
+            ).fetchone()[0]:
+                raise HTTPException(503, "Worker de recuperação indisponível neste ambiente.")
     except psycopg.Error:
         raise HTTPException(503, "Recuperação temporariamente indisponível.") from None
     return config
@@ -115,9 +120,10 @@ def process_one():
         return False
     token = secrets.token_urlsafe(32)
     with connect(worker=True) as conn:
-        # Same lock order as requests/password changes and confirmations.
+        # Same credential row and lock order as password changes and confirmations.
         account = conn.execute(
-            "SELECT c.user_id,c.senha_alterada_em,u.email,c.ativo FROM socialmei.auth_credenciais c JOIN socialmei.users u ON u.id=c.user_id WHERE c.user_id=%s FOR UPDATE OF c",
+            "SELECT user_id,password_changed_at,email,active "
+            "FROM socialmei.lock_recovery_delivery_account(%s)",
             (candidate[0],),
         ).fetchone()
         job = conn.execute(

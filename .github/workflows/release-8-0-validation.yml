@@ -53,7 +53,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r python-service/requirements.txt
-      - name: Install schema 060 and verify a populated 046 upgrade
+      - name: Install schema 061 and verify a populated 046 upgrade
         run: |
           python tools/prepare-8-0-migration.py manifest
           python - <<'PY'
@@ -101,7 +101,7 @@ jobs:
               verify(conn)
               fixture = conn.execute("SELECT nome FROM socialmei.workspaces WHERE slug = 'preserved'").fetchone()
               assert fixture == ("Release fixture",)
-          print("Clean schema 060 and synthetic 046 upgrade verified")
+          print("Clean schema 061 and synthetic 046 upgrade verified")
           PY
       - name: Business journeys, access boundaries and existing channel contracts
         run: >-
@@ -110,6 +110,7 @@ jobs:
           test_channel_booking_flow test_instagram_booking_flow test_finance test_opportunities
           test_stock_movements test_editorial_drafts test_instagram_inbound_media
           test_operations_readiness test_instagram_status_unit test_business_start_setup
+          test_account_recovery test_recovery_worker_role
 
   browser:
     runs-on: ubuntu-latest

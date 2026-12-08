@@ -67,6 +67,7 @@ EXPECTED_MIGRATIONS = (
     "058_appointment_attendance.sql",
     "059_channel_attendance.sql",
     "060_appointment_reminder_preferences.sql",
+    "061_recovery_worker_credential_lock.sql",
 )
 
 
@@ -103,7 +104,9 @@ def database_status():
             conn.execute("SELECT user_id,email,verified_at FROM socialmei.auth_email_activation LIMIT 0")
             conn.execute("SELECT id,purpose,status,expires_at FROM socialmei.auth_identity_mail LIMIT 0")
             tables = conn.execute(
-                "SELECT to_regclass('socialmei.auth_recuperacoes'),to_regclass('socialmei.auth_sessoes'),to_regclass('socialmei.auth_recuperacao_envios')"
+                "SELECT to_regclass('socialmei.auth_recuperacoes'),"
+                "to_regclass('socialmei.auth_sessoes'),to_regclass('socialmei.auth_recuperacao_envios'),"
+                "to_regprocedure('socialmei.lock_recovery_delivery_account(bigint)')"
             ).fetchone()
             session_handle = conn.execute(
                 "SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='socialmei' AND table_name='auth_sessoes' AND column_name='public_id')"

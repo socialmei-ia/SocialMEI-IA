@@ -59,6 +59,7 @@ async function run() {
         "catalog-details-browser",
         "agenda-browser",
         "p0-summaries-browser",
+        "automation-labels-browser",
         "appointments-browser",
         "sale-history-browser",
         "inbox-restore-browser",
@@ -92,6 +93,7 @@ async function run() {
     await runCase("landing-functional-polish-browser");
     await runCase("agenda-browser", browser, origin);
     await runCase("p0-summaries-browser", browser, origin);
+    await runCase("automation-labels-browser", browser, origin);
     await runCase("appointments-browser", browser, origin);
     console.log(await runCase("public-booking-browser", browser, origin));
     await runCase("catalog-details-browser", browser, origin);

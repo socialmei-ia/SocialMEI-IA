@@ -1,0 +1,9 @@
+# Apply only after the service ACLs are validated. Requires the existing service
+# definitions and the private PostgreSQL CA mounts from the preceding overlays.
+services:
+  team-api:
+    environment:
+      DATABASE_URL: ${TEAM_API_DATABASE_URL:?Approved API DSN required}
+  team-recovery-worker:
+    environment:
+      DATABASE_URL: ${TEAM_RECOVERY_DATABASE_URL:?Approved recovery DSN required}
