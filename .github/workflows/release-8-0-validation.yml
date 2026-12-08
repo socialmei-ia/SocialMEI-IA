@@ -2,7 +2,7 @@ name: Release 8.0 candidate validation
 
 on:
   push:
-    branches: [feat/production-consolidation-20261127]
+    branches: [feat/production-consolidation-20261127, fix/mission08-p0]
 
 permissions:
   contents: read
